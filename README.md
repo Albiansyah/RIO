@@ -1,6 +1,6 @@
 ﻿# NB Coconut Charcoal Indonesia
 
-Jalankan `npm run dev` atau `node app.js` dengan Node.js 22 atau 24. Buka alamat Website atau Admin yang muncul di terminal dan biarkan terminal tetap terbuka selama memakai website.
+Jalankan `npm run dev` atau `node app.js` dengan Node.js 24. Buka alamat Website atau Admin yang muncul di terminal dan biarkan terminal tetap terbuka selama memakai website.
 
 - Publik: http://127.0.0.1:3000/en atau /id. Katalog, Tentang, Ekspor, dan Kontak punya URL masing-masing.
 - Admin: http://127.0.0.1:3000/admin. Akun lokal awal `admin` dengan kata sandi `NBC2026!`.
@@ -10,7 +10,7 @@ Jalankan `npm run dev` atau `node app.js` dengan Node.js 22 atau 24. Buka alamat
 
 ## Rumahweb
 
-Pada paket yang menyediakan Setup Node.js App, pilih Node.js 22 atau 24 jika tersedia, application root di luar folder publik, startup file `app.js`, dan mode Production dengan HTTPS. Atur `NODE_ENV=production` dan `NB_ADMIN_PASSWORD` awal minimal 8 karakter di environment aplikasi. Akun dummy berlaku untuk mode lokal. Password yang disimpan melalui admin menggantikan password awal.
+Pada paket yang menyediakan Setup Node.js App, pilih Node.js 24 jika tersedia, application root di luar folder publik, startup file `app.js`, dan mode Production dengan HTTPS. Atur `NODE_ENV=production` dan `NB_ADMIN_PASSWORD` awal minimal 8 karakter di environment aplikasi. Akun dummy berlaku untuk mode lokal. Password yang disimpan melalui admin menggantikan password awal.
 
 Gunakan satu proses aplikasi dengan penyimpanan persisten. Cadangkan `.nb-content.json` (konten dan hash kata sandi) serta `.nb-uploads`. Konfigurasi panel perlu diuji pada paket yang dipilih.
 
@@ -30,3 +30,16 @@ Buka tab Video, unggah MP4 atau WebM maksimal 25 MB, lalu pilih video pada edito
 - Asset/19.jpeg: [Glenn Langhorst, Pexels](https://www.pexels.com/photo/shipping-containers-at-a-cargo-port-9211513/).
 
 Keempat foto di atas digunakan sebagai ilustrasi. Ganti dari editor Halaman atau Pengaturan bila aset resmi tersedia.
+
+## Deployment Vercel
+
+Proyek ini menggunakan Vercel Function Node.js. Pilih Root Directory yang berisi `vercel.json` dan `package.json`, tanpa override Build Command atau Output Directory. Gunakan Node.js 24.x di dashboard.
+
+1. Tautkan PostgreSQL (misalnya Neon dari Marketplace) dan atur `DATABASE_URL` atau `POSTGRES_URL` menggunakan koneksi pooled dengan TLS. Gunakan database terpisah untuk Preview dan Production.
+2. Atur `NB_ADMIN_PASSWORD` melalui Environment Variables. Pada database baru, ini menjadi kata sandi awal akun `admin` (minimal 8 karakter). Gunakan kata sandi unik. Password yang sudah disimpan dari panel admin mengambil alih nilai awal.
+3. Jika perlu membawa konten lokal yang sudah ada, jalankan `node scripts/import-local.mjs --apply` dengan URL database tujuan tersedia di environment lokal. Jalankan sebelum mengubah data dari admin production. Import hanya berjalan untuk database kosong dan membawa isi CMS, termasuk ajuan, hash kata sandi, dan file yang dirujuk. Jangan commit file data atau secret.
+4. Deploy, lalu cek `/`, `/id`, `/en`, dan `/admin`. Uji kirim ajuan, simpan/publish draf, dan unggah serta putar video. Periksa ulang setelah redeploy untuk memastikan data tetap ada.
+
+Tabel `nb_*` dibuat saat koneksi pertama. Konten, sesi, dan media tersimpan di PostgreSQL. Browser membagi unggahan besar menjadi bagian 3 MiB. Video dapat dilayani dengan HTTP Range. Jangan gunakan database produksi sebagai database preview. Simpan cadangan database sesuai kebijakan proyek.
+
+Tanpa variabel PostgreSQL pada Vercel, rute dinamis mengembalikan HTTP 503. Mode lokal tetap memakai file lokal jika PostgreSQL tidak dikonfigurasi.

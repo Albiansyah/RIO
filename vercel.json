@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "functions": {
+    "api/site.mjs": {
+      "includeFiles": "{Asset/**,style.css,admin.js,public.js}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/:path*",
+      "destination": "/api/site?__nb_route=:path*"
+    }
+  ]
+}

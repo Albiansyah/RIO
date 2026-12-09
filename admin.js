@@ -1,4 +1,26 @@
-﻿// --- Upload Foto ---
+﻿async function uploadAsset(endpoint, file, status) {
+  const headers = { 'X-NB-Upload': '1', 'Content-Type': 'application/octet-stream' };
+  const partSize = 3 * 1024 * 1024;
+  if (document.querySelector('.admin')?.dataset.cloudUpload !== 'true' || file.size <= partSize) {
+    return fetch(endpoint, { method: 'POST', headers, body: file });
+  }
+  const id = crypto.randomUUID().replace(/-/g, '');
+  const count = Math.ceil(file.size / partSize);
+  for (let index = 0; index < count; index++) {
+    status.textContent = 'Mengunggah bagian ' + (index + 1) + ' dari ' + count + '…';
+    const part = file.slice(index * partSize, Math.min((index + 1) * partSize, file.size));
+    const response = await fetch('/admin/upload-part?id=' + id + '&index=' + index, { method:'POST', headers, body:part });
+    if (!response.ok) throw new Error(await response.text());
+  }
+  status.textContent = 'Menyimpan file…';
+  const final = new URL(endpoint, location.origin);
+  final.searchParams.set('upload', id);
+  final.searchParams.set('count', count);
+  return fetch(final, { method:'POST', headers });
+}
+
+
+// --- Upload Foto ---
 const form = document.querySelector('#upload');
 if (form) {
   const status = document.querySelector('#upload-status');
@@ -11,7 +33,7 @@ if (form) {
     }
     try {
       status.textContent = 'Mengunggah foto…';
-      const response = await fetch('/admin/upload', { method: 'POST', headers: { 'X-NB-Upload': '1' }, body: file });
+      const response = await uploadAsset('/admin/upload', file, status);
       if (!response.ok) throw new Error('Upload gagal. Periksa format foto dan sesi login.');
       location.assign('/admin?tab=photos&status=Foto%20ditambahkan');
     } catch (error) {
@@ -67,9 +89,7 @@ if (videoForm) {
     button.disabled = true;
     status.textContent = 'Mengunggah video...';
     try {
-      const response = await fetch('/admin/upload-video?label=' + encodeURIComponent(label), {
-        method: 'POST', headers: { 'X-NB-Upload': '1' }, body: file
-      });
+      const response = await uploadAsset('/admin/upload-video?label=' + encodeURIComponent(label), file, status);
       if (!response.ok) throw new Error(await response.text());
       location.assign('/admin?tab=videos&status=' + encodeURIComponent('Video diunggah.'));
     } catch (error) {
@@ -92,9 +112,7 @@ for (const upload of document.querySelectorAll('[data-brand-upload]')) {
     button.disabled = true;
     output.textContent = 'Mengunggah gambar…';
     try {
-      const response = await fetch('/admin/upload?brand=' + encodeURIComponent(upload.dataset.brandUpload), {
-        method: 'POST', headers: { 'X-NB-Upload': '1' }, body: file
-      });
+      const response = await uploadAsset('/admin/upload?brand=' + encodeURIComponent(upload.dataset.brandUpload), file, output);
       if (!response.ok) throw new Error(await response.text());
       location.assign('/admin?tab=branding&status=' + encodeURIComponent('Identitas tersimpan di draf.'));
     } catch (error) {
@@ -121,4 +139,3 @@ if (adminMenu) {
     }
   });
 }
-

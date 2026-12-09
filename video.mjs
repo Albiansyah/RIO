@@ -1,5 +1,5 @@
-﻿import fs from 'node:fs';
-import path from 'node:path';
+﻿import { Readable } from 'node:stream';
+import { mediaSize, streamMedia } from './storage.mjs';
 import { esc } from './html.mjs';
 
 export const videoLimit = 25 * 1024 * 1024;
@@ -10,10 +10,6 @@ export function videoFormat(bytes) {
   if (bytes.length > 16 && bytes.subarray(0, 4).toString('hex') === '1a45dfa3' && bytes.subarray(4, 128).includes('webm')) return 'webm';
 }
 
-export function videoPath(id) {
-  return path.join('.nb-uploads', id);
-}
-
 export function videoPlayer(id, label, poster = '') {
   if (!videoPattern.test(id ?? '')) return '';
   return '<video class="section-video" controls playsinline preload="none" aria-label="' + esc(label) +
@@ -21,12 +17,11 @@ export function videoPlayer(id, label, poster = '') {
     (poster ? ' poster="/photo/' + encodeURIComponent(poster) + '"' : '') + '></video>';
 }
 
-export function serveVideo(req, res, id) {
-  const file = videoPath(id);
+export async function serveMedia(req, res, id, type) {
   if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405).end(); return; }
-  if (!fs.existsSync(file)) { res.writeHead(404).end(); return; }
-  const size = fs.statSync(file).size;
-  const headers = { 'Content-Type': id.endsWith('.mp4') ? 'video/mp4' : 'video/webm',
+  const size = await mediaSize(id);
+  if (!size) { res.writeHead(404).end(); return; }
+  const headers = { 'Content-Type': type,
     'Accept-Ranges': 'bytes', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' };
   let start = 0;
   let end = size - 1;
@@ -44,9 +39,8 @@ export function serveVideo(req, res, id) {
   headers['Content-Length'] = end - start + 1;
   res.writeHead(range ? 206 : 200, headers);
   if (req.method === 'HEAD') { res.end(); return; }
-  const stream = fs.createReadStream(file, { start, end });
+  const stream = Readable.from(streamMedia(id, start, end), { objectMode: false });
   stream.on('error', () => res.destroy());
   res.on('close', () => stream.destroy());
   stream.pipe(res);
 }
-

@@ -1,3 +1,6 @@
 ﻿.nb-content.json*
 .nb-uploads/
 
+node_modules/
+.vercel/
+.env*
