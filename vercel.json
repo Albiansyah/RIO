@@ -3,13 +3,13 @@
   "framework": null,
   "functions": {
     "api/site.mjs": {
-      "includeFiles": "{Asset/**,style.css,admin.js,public.js}"
+      "includeFiles": "{*.mjs,*.js,*.css,*.json,Asset/**}"
     }
   },
   "rewrites": [
     {
-      "source": "/:path*",
-      "destination": "/api/site?__nb_route=:path*"
+      "source": "/(.*)",
+      "destination": "/api/site?__nb_route=$1"
     }
   ]
 }
