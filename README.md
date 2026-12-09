@@ -42,4 +42,4 @@ Proyek ini menggunakan Vercel Function Node.js. Pilih Root Directory yang berisi
 
 Tabel `nb_*` dibuat saat koneksi pertama. Konten, sesi, dan media tersimpan di PostgreSQL. Browser membagi unggahan besar menjadi bagian 3 MiB. Video dapat dilayani dengan HTTP Range. Jangan gunakan database produksi sebagai database preview. Simpan cadangan database sesuai kebijakan proyek.
 
-Tanpa variabel PostgreSQL pada Vercel, rute dinamis mengembalikan HTTP 503. Mode lokal tetap memakai file lokal jika PostgreSQL tidak dikonfigurasi.
+Tanpa variabel PostgreSQL pada Vercel, halaman publik menampilkan konten awal untuk preview, dengan kontak WhatsApp dan pengecualian dari indeks pencarian. Admin, unggahan, dan formulir tersimpan memerlukan PostgreSQL. Mode lokal tetap memakai file lokal jika PostgreSQL tidak dikonfigurasi.

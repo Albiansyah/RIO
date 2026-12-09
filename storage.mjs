@@ -5,7 +5,7 @@ import { connectPostgres } from './postgres.mjs';
 
 const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
 export const cloud = Boolean(url);
-export const misconfigured = Boolean(process.env.VERCEL && !url);
+export const readOnlyPreview = Boolean(process.env.VERCEL && !url);
 const database = url ? connectPostgres(url) : null;
 const state = '.nb-content.json';
 const sessions = new Map();
@@ -91,4 +91,3 @@ export async function* streamMedia(id,start,end) {
 export const stagePart = (token,upload,part,bytes) => database.stagePart(digest(token),upload,part,bytes);
 export const readParts = (token,upload) => database.readParts(digest(token),upload);
 export const clearParts = (token,upload) => database.clearParts(digest(token),upload);
-

@@ -183,6 +183,13 @@ export function publicPage(lang, data, slug = '', preview = false, options = {})
       videoPlayer(item.video, item.title[lang], item.image) + '</div></details>').join('') + '</div></section>' : '';
 
 
+  const inquiryBlock = source => options.readOnly ?
+    '<section class="wrap section quick-inquiry" id="quick-inquiry"><div class="copy-block">' +
+    format('h2', t('Talk to sales', 'Hubungi tim sales')) +
+    format('p', t('Send your product, quantity and destination through WhatsApp.', 'Sampaikan produk, jumlah, dan tujuan pengiriman lewat WhatsApp.')) +
+    '</div><div class="actions">' + button(wa, t('Chat on WhatsApp', 'Chat lewat WhatsApp'), 'primary') +
+    '</div></section>' : inquirySection(lang, source, options.inquiry);
+
   const homeExtras = slug === '' ?
     editorial(about, 'about', '11.jpeg', t('Company profile', 'Profil perusahaan'),
       t('Glowing briquettes in several shapes', 'Briket menyala dalam beberapa bentuk'),
@@ -190,12 +197,12 @@ export function publicPage(lang, data, slug = '', preview = false, options = {})
     (catalog && products.length ? gallery('h2', catalog.title[lang], catalog.body[lang], 'catalog') + sectionMedia(catalog) : '') +
     editorial(exporting, 'export', '6.jpeg', t('Packaging', 'Kemasan'),
       t('Briquette packaging example', 'Contoh kemasan briket'),
-      t('See export information', 'Lihat informasi ekspor')) + journey + exportGuide + faq + additions.news(true) + shippingPartners(additions.settings, lang) + inquirySection(lang, '', options.inquiry) + additions.map() + inquiry + (contact ? sectionMedia(contact) : '') : slug === 'export' ? exportGuide + faq : slug === 'contact' ? inquirySection(lang, 'contact', options.inquiry) + additions.map() : '';
+      t('See export information', 'Lihat informasi ekspor')) + journey + exportGuide + faq + additions.news(true) + shippingPartners(additions.settings, lang) + inquiryBlock('') + additions.map() + inquiry + (contact ? sectionMedia(contact) : '') : slug === 'export' ? exportGuide + faq : slug === 'contact' ? inquiryBlock('contact') + additions.map() : '';
 
   const head = favicon(data.branding) + '<link rel="alternate" hreflang="en" href="https://' + domain + '/en' + suffix +
     '"><link rel="alternate" hreflang="id" href="https://' + domain + '/id' + suffix +
     '"><meta name="description" content="' + esc(lead || brand) + '">' +
-    (preview ? '<meta name="robots" content="noindex">' : '') + '<script src="/public.js" defer></script>';
+    (preview || options.readOnly ? '<meta name="robots" content="noindex">' : '') + '<script src="/public.js" defer></script>';
   const label = t('Chat on WhatsApp', 'Chat lewat WhatsApp');
 
   return page(lang, title + ' | ' + brand,
@@ -210,9 +217,3 @@ export function publicPage(lang, data, slug = '', preview = false, options = {})
     '" href="' + prefix + '">' + brandMark + '</a><nav aria-label="' + t('Footer', 'Bagian bawah') + '">' +
     nav + '</nav></div></footer><a class="floating" href="' + wa + '" aria-label="' + label + '">' + whatsappIcon + '<span>WhatsApp</span></a>', head);
 }
-
-
-
-
-
-

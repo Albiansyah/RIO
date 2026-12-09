@@ -1,4 +1,10 @@
-process.chdir(__dirname);
+﻿process.chdir(__dirname);
+
+try {
+  process.loadEnvFile('.env');
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
 
 import('./server.mjs').then(({ server }) => {
   function printAddress() {

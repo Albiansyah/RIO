@@ -1,4 +1,4 @@
-﻿import { cloud, misconfigured, loadState, saveState, WriteConflict, digest, sessionExists, startSession, endSession, allowRequest, chunkLimit, writeMedia, deleteMedia, stagePart, readParts, clearParts } from './storage.mjs';
+﻿import { cloud, readOnlyPreview, loadState, saveState, WriteConflict, digest, sessionExists, startSession, endSession, allowRequest, chunkLimit, writeMedia, deleteMedia, stagePart, readParts, clearParts } from './storage.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { esc, image, button, page, format } from './html.mjs';
@@ -301,11 +301,18 @@ export async function handleRequest(req, res) {
       const source = path.join('Asset', photo[1]);
       return fs.existsSync(source) ? send(200, fs.readFileSync(source), 'image/' + photo[2]) : send(404, 'Foto tidak ditemukan.');
     }
-    if (misconfigured) return send(503, 'Penyimpanan website belum terhubung.');
-    const data = await read();
+    const data = readOnlyPreview ? defaults : await read();
     const publishedSite = data.published ?? defaults;
     const inquiryRoute = /^\/(en|id)\/inquiry$/.exec(route);
     if (inquiryRoute) {
+      if (readOnlyPreview) {
+        const language = inquiryRoute[1];
+        const message = language === 'id' ? 'Ajuan belum dikirim. Hubungi tim sales melalui WhatsApp.' :
+          'Your inquiry was not sent. Contact sales through WhatsApp.';
+        return send(503, page(language, message, '<main class="wrap section"><div class="copy-block">' +
+          format('h1', message) + button('/' + language + '/contact#quick-inquiry', language === 'id' ? 'Buka kontak' : 'Open contact') +
+          '</div></main>', '<meta name="robots" content="noindex">'));
+      }
       if (req.method !== 'POST') return send(405, 'Metode tidak tersedia.');
       if (req.headers['sec-fetch-site'] === 'cross-site') return send(403, 'Permintaan ditolak.');
       if (Number(req.headers['content-length']) > 32 * 1024) return send(413, 'Ajuan terlalu panjang.');
@@ -333,9 +340,20 @@ export async function handleRequest(req, res) {
         (slug === 'about' && Object.hasOwn(companyPages, detail) && site.sections.some(entry => entry.enabled && entry.page === detail));
       if (!exists) return send(404, language === 'id' ? 'Halaman tidak ditemukan.' : 'Page not found.');
       const inquiry = url.searchParams.get('inquiry') === 'sent' ? { status: 'sent' } : {};
-      return send(200, publicPage(language, site, slug, preview, { article: slug === 'news' ? detail : '', product: slug === 'products' ? detail : '', company: slug === 'about' ? detail : '', inquiry }));
+      return send(200, publicPage(language, site, slug, preview, { article: slug === 'news' ? detail : '', product: slug === 'products' ? detail : '', company: slug === 'about' ? detail : '', inquiry, readOnly: readOnlyPreview }));
     };
     if (publicRoute) return ['GET', 'HEAD'].includes(req.method) ? publicResult(publicRoute, publishedSite) : send(405, 'Metode tidak tersedia.');
+
+    if (readOnlyPreview) {
+      res.setHeader('Cache-Control', 'no-store');
+      if (previewRoute) return redirect('/' + previewRoute.slice(1).filter(Boolean).join('/'));
+      if (route === '/admin' || route.startsWith('/admin/')) {
+        return send(503, page('id', 'Admin belum tersambung', '<main class="wrap section"><div class="copy-block">' +
+          '<h1>Admin belum tersambung</h1><p>Halaman publik bisa dilihat. Sambungkan penyimpanan persisten untuk mengedit konten, menerima ajuan, dan mengunggah media.</p>' +
+          button('/id', 'Lihat preview website') + '</div></main>', '<meta name="robots" content="noindex">'));
+      }
+      return send(404, 'Halaman tidak ditemukan.');
+    }
 
     res.setHeader('Cache-Control', 'no-store');
     const token = /(?:^|; )nb_session=([a-f0-9]+)/.exec(req.headers.cookie ?? '')?.[1];
@@ -513,12 +531,3 @@ export async function handleRequest(req, res) {
     if (!res.headersSent && !res.destroyed) send(500, 'Permintaan tidak dapat diproses.');
   }
 }
-
-
-
-
-
-
-
-
-
