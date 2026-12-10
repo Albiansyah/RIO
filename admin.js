@@ -43,7 +43,8 @@ if (photoForm) {
   const status = photoForm.querySelector('[role="status"]');
   const picker = photoForm.querySelector('#photo');
   const crop = photoForm.querySelector('.photo-crop');
-  const canvas = crop.querySelector('canvas');
+  const preview = crop.querySelector('.crop-preview img');
+  const canvas = document.createElement('canvas');
   const output = crop.querySelector('output');
   const submit = photoForm.querySelector('button[type="submit"]');
   const { ratio, zoom, cropX, cropY } = photoForm.elements;
@@ -71,6 +72,7 @@ if (photoForm) {
     const size = [width, height].map(value => Math.max(1, Math.round(value * scale)));
     const previewScale = Math.min(1, 480 / Math.max(...size));
     draw(canvas, ...size.map(value => Math.max(1, Math.round(value * previewScale))));
+    preview.src = canvas.toDataURL('image/png');
     output.value = size.join(' × ') + ' piksel';
     return size;
   }
@@ -80,6 +82,7 @@ if (photoForm) {
     const current = ++selection;
     const file = picker.files[0];
     source = null;
+    preview.removeAttribute('src');
     crop.hidden = true;
     status.textContent = '';
     submit.disabled = true;
@@ -119,6 +122,28 @@ if (photoForm) {
       status.textContent = error.message;
       submit.disabled = picker.disabled = crop.disabled = false;
     }
+  });
+}
+
+for (const editor of document.querySelectorAll('.extra-media-editor')) {
+  const rows = editor.querySelector('[data-media-rows]');
+  const template = editor.querySelector('template');
+  const add = editor.querySelector('[data-add-media]');
+  const updateLimit = () => { add.disabled = rows.children.length >= 20; };
+  updateLimit();
+  add.addEventListener('click', () => {
+    const row = template.content.firstElementChild.cloneNode(true);
+    rows.append(row);
+    row.querySelector('select').focus();
+    updateLimit();
+  });
+  rows.addEventListener('click', event => {
+    const button = event.target.closest('[data-remove-media]');
+    if (!button) return;
+    button.closest('.media-row').remove();
+    editor.dispatchEvent(new Event('change', { bubbles: true }));
+    updateLimit();
+    add.focus();
   });
 }
 

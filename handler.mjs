@@ -9,6 +9,7 @@ import { addCatalogIllustrations, companyPages, editablePages, extendCatalog, no
 import { brandContent, brandingEditor, dashboard, favicon } from './branding.mjs';
 import { articles, features, featuresEditor, readFeatureForm } from './features.mjs';
 import { videoFormat, videoLimit, videoPattern, videoPlayer, serveMedia } from './video.mjs';
+import { hasExtraMedia, mediaFields, readExtraMedia } from './item-media.mjs';
 import { randomBytes, timingSafeEqual, scryptSync } from 'node:crypto';
 
 const brand = 'NB Coconut Charcoal Indonesia';
@@ -71,11 +72,15 @@ async function updateState(change) {
   }
 }
 
-const credentialKey = data => digest(data.credential?.hash ?? initial);
+const usernameFor = data => data.login?.username ?? 'admin';
+const credentialKey = data => digest((data.credential?.hash ?? initial) +
+  (data.login ? JSON.stringify(data.login) : ''));
+const videoInUse = (site, id, enabledOnly = false) => [...site.sections, ...site.products].some(item =>
+  (!enabledOnly || item.enabled) && (item.video === id || hasExtraMedia(item, 'video', id)));
 const photoInUse = (site, name) =>
   Object.values(site.branding ?? {}).includes(name) ||
   [...site.sections, ...site.products, ...(site.articles ?? [])].some(item =>
-    [item.image, item.details?.labPhoto, item.details?.packagePhoto].includes(name)) ||
+    [item.image, item.details?.labPhoto, item.details?.packagePhoto].includes(name) || hasExtraMedia(item, 'photo', name)) ||
   (site.features?.heroPhotos ?? features.heroPhotos).includes(name) ||
   (site.features?.shippingPhoto ?? features.shippingPhoto) === name ||
   (site.features?.partners ?? []).some(partner => partner.logo === name);
@@ -140,6 +145,7 @@ function fields(item, name, index, photos, videos) {
       '</div>' +
     '</fieldset>' +
 
+    (name === 'articles' ? '' : '<input type="hidden" name="extra_media_edit" value="1">' + mediaFields(item, photos, videos)) +
     (name === 'products' ? productFields(item, photos) : '') +
     '<fieldset><legend>Visibilitas</legend>' +
       '<label class="check"><input type="checkbox" name="enabled"' +
@@ -150,8 +156,10 @@ function fields(item, name, index, photos, videos) {
       '<button name="action" value="save" class="button primary">Simpan</button>' +
       '<button name="action" value="save-publish" class="button outline compact-action" aria-label="Simpan dan terbitkan" title="Simpan dan terbitkan">' +
       actionLabel(publishIcon, 'Simpan &amp; terbitkan') + '</button>' +
-      '<button name="action" value="up" class="button ghost" aria-label="Naikkan">↑ Naik</button>' +
-      '<button name="action" value="down" class="button ghost" aria-label="Turunkan">↓ Turun</button>' +
+      '<button name="action" value="up" class="button ghost compact-action" aria-label="Naikkan" title="Naikkan" formnovalidate>' +
+      actionLabel('M12 19V5m-6 6 6-6 6 6', 'Naik') + '</button>' +
+      '<button name="action" value="down" class="button ghost compact-action" aria-label="Turunkan" title="Turunkan" formnovalidate>' +
+      actionLabel('M12 5v14m-6-6 6 6 6-6', 'Turun') + '</button>' +
       '<button name="action" value="remove" class="button danger" formnovalidate>Hapus</button>' +
     '</div>' +
   '</form>';
@@ -213,7 +221,7 @@ function admin(data, status, selected) {
     '</div><button name="action" value="emails" class="button primary">Simpan Email</button></form>';
 
   const photos = () => '<form class="editor media-upload" id="upload"><label>Foto JPEG, PNG, atau WebP<input type="file" id="photo" required accept="image/jpeg,image/png,image/webp"></label>' +
-    '<fieldset class="photo-crop" hidden><legend>Atur potongan foto</legend><div class="crop-workspace"><canvas role="img" aria-label="Pratinjau potongan foto"></canvas><div class="crop-controls">' +
+    '<fieldset class="photo-crop" hidden><legend>Atur potongan foto</legend><div class="crop-workspace"><figure class="crop-preview"><img alt="Pratinjau potongan foto"><figcaption>Pratinjau hasil potongan</figcaption></figure><div class="crop-controls">' +
     '<label>Penempatan<select name="ratio"><option value="original">Rasio asli</option><option value="hero">Hero lebar · 16:9</option><option value="mobile">Hero HP · 9:16</option><option value="product">Foto produk · 4:3</option><option value="square">Persegi · 1:1</option></select></label>' +
     '<label>Zoom<input name="zoom" type="range" min="1" max="3" value="1" step=".01"></label>' +
     '<label>Geser kiri–kanan<input name="cropX" type="range" min="0" max="100" value="50"></label>' +
@@ -227,7 +235,13 @@ function admin(data, status, selected) {
     data.videos.map(video => '<li><details><summary>' + esc(video.label) + '</summary>' + videoPlayer(video.id, video.label) + '</details>' +
       '<form method="post"><input type="hidden" name="video" value="' + video.id + '"><button name="action" value="deleteVideo" class="button outline">Hapus</button></form></li>').join('') + '</ul>';
 
-  const account = () => '<form method="post" class="editor"><label>Kata sandi saat ini<input type="password" name="current" required autocomplete="current-password"></label><label>Kata sandi baru<input type="password" name="next" required minlength="8" maxlength="256" autocomplete="new-password"></label><label>Ulangi kata sandi baru<input type="password" name="confirm" required minlength="8" maxlength="256" autocomplete="new-password"></label><button name="action" value="password" class="button primary">Ganti Kata Sandi</button></form>';
+  const account = () => '<form method="post" class="editor account-editor"><div class="edit-grid">' +
+    '<label>Username<input name="login_username" value="' + esc(usernameFor(data)) + '" required minlength="3" maxlength="64" autocomplete="username"></label>' +
+    '<label>Email login<input name="login_email" type="email" value="' + esc(data.login?.email) + '" maxlength="254" autocomplete="email"></label></div>' +
+    '<label>Kata sandi saat ini<input type="password" name="current" required autocomplete="current-password"></label>' +
+    '<div class="edit-grid"><label>Kata sandi baru<input type="password" name="next" minlength="8" maxlength="256" autocomplete="new-password"></label>' +
+    '<label>Ulangi kata sandi baru<input type="password" name="confirm" minlength="8" maxlength="256" autocomplete="new-password"></label></div>' +
+    '<p>Kosongkan kata sandi baru jika hanya mengubah username atau email.</p><button name="action" value="account" class="button primary">Simpan akun</button></form>';
 
   const renderers = { dashboard: () => dashboard(data, draftStatus), inbox: () => inbox(data.inquiries), branding: () => brandingEditor(data.branding), sections: list, products: list, articles: list, features: () => featuresEditor(data.features, data.photos) + emails(), photos, videos, account };
 
@@ -272,7 +286,7 @@ function login(branding, error = '') {
     '<main class="wrap login-page"><div class="login-card"><div class="brand" aria-hidden="true">' +
     brandContent(branding) + '</div><h1>Login</h1>' +
     (error ? '<p class="login-error" role="alert">' + esc(error) + '</p>' : '') +
-    '<form method="post"><label>Username<input name="username" required autocomplete="username"></label>' +
+    '<form method="post"><label>Username atau email<input name="username" required autocomplete="username" maxlength="254"></label>' +
     '<label>Kata sandi<input name="password" type="password" required autocomplete="current-password"></label>' +
     '<div class="login-actions">' + button('/id', 'Ke Beranda', 'outline') +
     '<button type="submit" class="button primary">Masuk</button></div></form></div></main>', favicon(branding));
@@ -383,7 +397,7 @@ export async function handleRequest(req, res, { staticSite = false } = {}) {
     const requestedVideo = route.startsWith('/video/') ? route.slice(7) : '';
     if (requestedVideo && videoPattern.test(requestedVideo)) {
       const published = data.published ?? defaults;
-      const allowed = [...published.sections, ...published.products].some(item => item.enabled && item.video === requestedVideo);
+      const allowed = videoInUse(published, requestedVideo, true);
       if (!allowed && !(signedIn && data.videos.some(video => video.id === requestedVideo))) return send(404, 'Video tidak ditemukan.');
       return await serveMedia(req, res, requestedVideo, requestedVideo.endsWith('.mp4') ? 'video/mp4' : 'video/webm');
     }
@@ -455,7 +469,9 @@ export async function handleRequest(req, res, { staticSite = false } = {}) {
     if (!signedIn) {
       if (!data.credential && initial.length < 8) return send(503, 'Atur NB_ADMIN_PASSWORD minimal 8 karakter pada server.');
       if (!await allowRequest(req, 'login', 12)) return send(429, 'Terlalu banyak percobaan login. Coba beberapa menit lagi.');
-      if (form.get('username') !== 'admin' || !matches(form.get('password') ?? '', data.credential)) {
+      const identifier = form.get('username')?.trim().toLowerCase();
+      if (!identifier || ![usernameFor(data).toLowerCase(), data.login?.email].includes(identifier) ||
+          !matches(form.get('password') ?? '', data.credential)) {
         await new Promise(resolve => setTimeout(resolve, 350));
         return send(401, login(data.published?.branding, 'Username atau kata sandi salah.'));
       }
@@ -470,16 +486,26 @@ export async function handleRequest(req, res, { staticSite = false } = {}) {
       await endSession(token);
       return redirect('/admin', 'nb_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' + (process.env.NODE_ENV === 'production' ? '; Secure' : ''));
     }
-    if (action === 'password') {
+    if (action === 'account' || action === 'password') {
       const next = form.get('next') ?? '';
-      if (!matches(form.get('current') ?? '', latest.credential) || next.length < 8 || next.length > 256 || next !== form.get('confirm')) {
-        return redirect('/admin?tab=account&status=' + encodeURIComponent('Periksa kata sandi saat ini dan konfirmasi kata sandi baru. Minimum 8 karakter.'));
+      const username = (form.get('login_username') ?? usernameFor(latest)).trim();
+      const email = (form.get('login_email') ?? latest.login?.email ?? '').trim().toLowerCase();
+      if (!/^[a-zA-Z0-9._-]{3,64}$/.test(username) ||
+          (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))) {
+        return redirect('/admin?tab=account&status=' + encodeURIComponent('Periksa username dan format email login.'));
       }
-      const salt = randomBytes(16).toString('hex');
-      latest.credential = { salt, hash: scryptSync(next, salt, 64).toString('hex') };
+      if (!matches(form.get('current') ?? '', latest.credential) || (next && (next.length < 8 || next.length > 256)) ||
+          next !== (form.get('confirm') ?? '')) {
+        return redirect('/admin?tab=account&status=' + encodeURIComponent('Periksa kata sandi saat ini dan konfirmasi kata sandi baru.'));
+      }
+      if (next || !latest.credential) {
+        const salt = randomBytes(16).toString('hex');
+        latest.credential = { salt, hash: scryptSync(next || form.get('current'), salt, 64).toString('hex') };
+      }
+      latest.login = { username, email };
       await saveState(latest);
       await startSession(token, credentialKey(latest));
-      return redirect('/admin?tab=account&status=' + encodeURIComponent('Kata sandi sudah diganti.'));
+      return redirect('/admin?tab=account&status=' + encodeURIComponent('Akun sudah diperbarui.'));
     }
     if (action === 'read-inquiry') {
       const entry = latest.inquiries.find(item => item.id === form.get('id'));
@@ -492,7 +518,7 @@ export async function handleRequest(req, res, { staticSite = false } = {}) {
       const id = form.get('video');
       if (!videoPattern.test(id ?? '') || !latest.videos.some(video => video.id === id)) return send(404, 'Video tidak ditemukan.');
       const published = latest.published ?? defaults;
-      const referenced = [...latest.sections, ...latest.products, ...published.sections, ...published.products].some(item => item.video === id);
+      const referenced = videoInUse(latest, id) || videoInUse(published, id);
       if (referenced) return redirect('/admin?tab=videos&status=' + encodeURIComponent('Lepas video dari draf dan publikasi sebelum menghapus.'));
       latest.videos = latest.videos.filter(video => video.id !== id);
       await saveState(latest);
@@ -525,6 +551,11 @@ export async function handleRequest(req, res, { staticSite = false } = {}) {
     } else if (action === 'add' && ['sections', 'products', 'articles'].includes(collection)) {
       items.push({ page: 'about', id: randomBytes(8).toString('hex'), ...block(collection === 'sections' ? 'content' : collection === 'articles' ? 'article' : 'product', pair('New entry', 'Entri baru'), pair('', '')), enabled: false });
     } else if (item && (action === 'save' || action === 'save-publish')) {
+      if (form.has('extra_media_edit') && collection !== 'articles') {
+        const media = readExtraMedia(form, latest.photos, latest.videos);
+        if (!media) return send(400, 'Pilih maksimal 20 media dari pustaka yang tersedia.');
+        item.media = media;
+      }
       item.title = pair(form.get('title_en'), form.get('title_id'));
       item.body = pair(form.get('body_en'), form.get('body_id'));
       item.image = latest.photos.includes(form.get('image')) ? form.get('image') : '';
@@ -537,13 +568,21 @@ export async function handleRequest(req, res, { staticSite = false } = {}) {
         item.video = selected;
       }
       if (item.type === 'content') item.page = Object.hasOwn(editablePages, form.get('page')) ? form.get('page') : 'about';
-      if (collection === 'products' && form.has('specs_id')) item.details = readProductFields(form, latest.photos);
+      if (collection === 'products' && form.has('specs_id')) {
+        item.details = readProductFields(form, latest.photos);
+        if (!item.details.info.id.trim() || !item.details.info.en.trim())
+          return send(422, 'Isi Informasi detail dalam Bahasa Indonesia dan English.');
+      }
     } else if (item && action === 'remove') items.splice(index, 1);
     else if (item && ['up', 'down'].includes(action)) {
       const target = index + (action === 'up' ? -1 : 1);
       if (items[target]) [items[index], items[target]] = [items[target], items[index]];
     } else if (action !== 'publish') return send(400, 'Perubahan tidak valid.');
     if (publishing) {
+      const incomplete = latest.products.find(product => product.enabled &&
+        (!product.details?.info?.id?.trim() || !product.details?.info?.en?.trim()));
+      if (incomplete) return redirect('/admin?tab=products&status=' +
+        encodeURIComponent('Lengkapi Informasi detail ID dan EN untuk ' + incomplete.title.id + '.'));
       latest.published = publication(latest);
       latest.publishedAt = new Date().toISOString();
     }

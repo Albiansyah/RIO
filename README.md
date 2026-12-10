@@ -4,7 +4,7 @@ Jalankan `npm run dev` atau `node app.js` dengan Node.js 24. Buka alamat Website
 
 - Publik: http://127.0.0.1:3000/en atau /id. Katalog, Tentang, Ekspor, dan Kontak punya URL masing-masing.
 - Admin: http://127.0.0.1:3000/admin. Akun lokal awal `admin` dengan kata sandi `NBC2026!`.
-- Buka Pengaturan akun di admin untuk mengganti kata sandi (minimal 8 karakter).
+- Buka Akun untuk mengganti username, menambah email login, atau mengganti kata sandi (minimal 8 karakter). Konfirmasi dengan kata sandi saat ini.
 - Simpan draf, buka Preview EN/ID, gunakan navigasi untuk meninjau halaman lain, kemudian publikasikan.
 - Alamat sales dan info awal perlu dibuat atau diverifikasi oleh pengelola domain.
 
@@ -31,6 +31,8 @@ Arah visual mengikuti [unslop oleh Damir Sokolovsky](https://github.com/heydamir
 Buka tab Video dan unggah MP4 atau WebM maksimal 25 MiB. Bilah progres menampilkan transfer berkas, lalu pesan status menampilkan tahap penyimpanan. Pilih video dari editor Halaman atau Produk lalu klik Simpan & terbitkan. Untuk meninjau dulu, gunakan Simpan, buka Pratinjau EN/ID, lalu Publikasikan.
 
 Di tab Foto, pilih foto untuk melihat pratinjau potongan. Pilih rasio menurut penempatan, atur zoom dan posisi, lalu cek ukuran piksel sebelum mengunggah.
+
+Di editor Halaman atau Produk, gunakan Media tambahan untuk memasang beberapa foto atau video dari pustaka pada item yang sama. Lepas media dari editor sebelum menghapus file yang masih dipakai. Detail informasi produk wajib diisi dalam Bahasa Indonesia dan English.
 
 Mode lokal menyimpan media di `.nb-uploads`. Konfigurasi Vercel dan Supabase menyimpan media di bucket private.
 

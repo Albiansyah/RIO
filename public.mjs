@@ -3,6 +3,7 @@ import { companyPages, illustrativePhotos, productPage, shippingPartners } from 
 import { renderFeatures } from './features.mjs';
 import { inquirySection } from './inquiry.mjs';
 import { videoPlayer } from './video.mjs';
+import { extraMedia } from './item-media.mjs';
 import { brandContent, favicon } from './branding.mjs';
 
 const brand = 'NB Coconut Charcoal Indonesia';
@@ -48,7 +49,7 @@ export function publicPage(lang, data, slug = '', preview = false, options = {})
   const why = strengths.length ? '<section class="wrap section why-section"><div class="section-head"><div>' +
     format('h2', t('Why choose us', 'Mengapa memilih kami')) + '</div></div><div class="sourcing-grid">' +
     strengths.map(item => '<article class="sourcing-card"><div>' + format('h3', item.title[lang]) +
-      format('p', item.body[lang]) + videoPlayer(item.video, item.title[lang], item.image) + '</div></article>').join('') + '</div></section>' : '';
+      format('p', item.body[lang]) + videoPlayer(item.video, item.title[lang], item.image) + extraMedia(item, item.title[lang]) + '</div></article>').join('') + '</div></section>' : '';
 
 
   const menuItems = {
@@ -99,8 +100,9 @@ export function publicPage(lang, data, slug = '', preview = false, options = {})
   }
 
   function sectionMedia(item) {
-    const video = videoPlayer(item.video, item.title[lang], item.image);
-    return video ? '<div class="wrap section-media">' + video + '</div>' : '';
+    const label = item.title[lang];
+    const media = videoPlayer(item.video, label, item.image) + extraMedia(item, label);
+    return media ? '<div class="wrap section-media">' + media + '</div>' : '';
   }
 
   function heroMedia(item, index) {
@@ -180,7 +182,7 @@ export function publicPage(lang, data, slug = '', preview = false, options = {})
   const journey = steps ? '<section class="wrap section buyer-journey"><div class="copy-block">' +
     format('h2', steps.title[lang]) +
     button(prefix + '/export', t('Open the export guide', 'Buka panduan ekspor'), 'outline') +
-    '</div><div>' + format('p', steps.body[lang]) + videoPlayer(steps.video, steps.title[lang], steps.image) + '</div></section>' : '';
+    '</div><div>' + format('p', steps.body[lang]) + videoPlayer(steps.video, steps.title[lang], steps.image) + extraMedia(steps, steps.title[lang]) + '</div></section>' : '';
 
   const questions = enabled.filter(item => item.type === 'content' && item.page === 'faq');
   const faq = questions.length ? '<section class="wrap section buyer-faq" id="faq"><div class="section-head"><div>' +
@@ -188,7 +190,7 @@ export function publicPage(lang, data, slug = '', preview = false, options = {})
     '</div></div><div class="faq-list">' + questions.map(item =>
       '<details><summary>' + esc(item.title[lang]) + '</summary><div>' +
       format('p', item.body[lang]) + (item.image ? image(item.image, item.title[lang]) : '') +
-      videoPlayer(item.video, item.title[lang], item.image) + '</div></details>').join('') + '</div></section>' : '';
+      videoPlayer(item.video, item.title[lang], item.image) + extraMedia(item, item.title[lang]) + '</div></details>').join('') + '</div></section>' : '';
 
 
   const inquiryBlock = source => options.readOnly || options.staticSite ?

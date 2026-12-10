@@ -246,7 +246,15 @@ textarea { resize: vertical; }
 .media-upload progress { width:100%; height:12px; accent-color:var(--ember); }
 .media-upload [role="status"]:empty { display:none; }
 .crop-workspace { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:16px; }
-.crop-workspace canvas { display:block; width:auto; height:auto; max-width:100%; max-height:360px; object-fit:contain; background:var(--pit); border-radius:6px; }
+.crop-preview { display:grid; justify-items:center; gap:8px; padding:12px; background:var(--pit); border:1px solid var(--line); border-radius:8px; min-width:0; }
+.crop-preview img { width:auto; height:auto; max-width:100%; max-height:360px; object-fit:contain; border-radius:6px; }
+.crop-preview figcaption { color:var(--muted); text-align:center; }
+.media-row { display:grid; grid-template-columns:minmax(0,1fr) 44px; align-items:end; gap:8px; margin-block:8px; }
+.media-row .icon-only { padding:0; }
+.extra-media-editor > button { margin-top:8px; }
+.extra-media { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); align-items:start; gap:16px; margin-block:16px; }
+.extra-media figure { min-width:0; }
+.extra-media figure img { max-height:480px; object-fit:contain; border-radius:8px; background:var(--coal); }
 .crop-controls { display:grid; gap:8px; min-width:0; }
 .crop-controls input[type=range] { padding:0; accent-color:var(--ember); }
 .crop-dimensions { color:var(--muted); font-variant-numeric:tabular-nums; }
@@ -442,6 +450,8 @@ textarea { resize: vertical; }
 .admin-sidebar a { gap:12px; padding:8px 12px; }
 .admin-sidebar a svg { flex:none; }
 .admin-sidebar a[aria-current] { box-shadow:inset 2px 0 0 var(--ember); }
+.account-editor { display:grid; gap:16px; }
+.account-editor > button { justify-self:start; }
 .admin-menu-toggle { display:none; }
 @media(max-width:800px) {
   .admin-layout { grid-template-columns:minmax(0,1fr); gap:12px; margin-top:16px; }

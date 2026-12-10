@@ -1,5 +1,6 @@
 ﻿import { esc, format, image, button } from './html.mjs';
 import { videoPlayer } from './video.mjs';
+import { extraMedia } from './item-media.mjs';
 
 export const companyPages = {
   team: ['Team', 'Tim'],
@@ -112,7 +113,8 @@ export function productFields(item, photos) {
   const details = item.details ?? {};
   return '<fieldset><legend>Detail produk</legend><p>Untuk tabel, gunakan satu baris per informasi dengan format Label | Nilai.</p><div class="edit-grid">' +
     Object.entries(bilingualKeys).map(([key, label]) => ['id', 'en'].map(lang =>
-      '<label>' + label + ' ' + lang.toUpperCase() + '<textarea rows="3" name="' + key + '_' + lang + '">' +
+      '<label>' + label + ' ' + lang.toUpperCase() + (key === 'info' ? ' (wajib)' : '') +
+      '<textarea rows="3" name="' + key + '_' + lang + '"' + (key === 'info' ? ' required' : '') + '>' +
       esc(details[key]?.[lang]) + '</textarea></label>').join('')).join('') +
     photoField(photos, 'labPhoto', 'Foto hasil lab', details.labPhoto) +
     photoField(photos, 'packagePhoto', 'Foto opsi kemasan', details.packagePhoto) + '</div></fieldset>';
@@ -158,7 +160,7 @@ export function productPage(item, lang, prefix, quote) {
       format('p', t('A report has not been posted. Ask sales about available test documents.',
         'Laporan belum ditampilkan. Tanyakan ketersediaan dokumen uji kepada sales.'))) +
     panel(t('Detailed information', 'Informasi detail'), table(text('info')) || pending) +
-    '</div></article>';
+    '</div>' + extraMedia(item, title) + '</article>';
 }
 
 export function shippingPartners(settings, lang) {

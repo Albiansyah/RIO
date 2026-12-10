@@ -18,7 +18,7 @@ const ids = [...new Set([
   ...snapshot.flatMap(site => [
     ...Object.values(site.branding ?? {}),
     ...[...site.sections, ...site.products, ...(site.articles ?? [])].flatMap(item =>
-      [item.image, item.video, item.details?.labPhoto, item.details?.packagePhoto]),
+      [item.image, item.video, item.details?.labPhoto, item.details?.packagePhoto, ...(item.media ?? []).map(asset => asset.id)]),
     ...(site.features?.heroPhotos ?? []), site.features?.shippingPhoto,
     ...(site.features?.partners ?? []).map(item => item.logo)
   ])
