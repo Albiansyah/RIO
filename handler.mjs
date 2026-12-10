@@ -296,6 +296,8 @@ export async function handleRequest(req, res) {
   try {
     if (route === '/') return redirect('/en');
     if (['/style.css', '/admin.js', '/public.js'].includes(route)) return send(200, fs.readFileSync(route.slice(1)), route.endsWith('.css') ? 'text/css' : 'text/javascript');
+    const carrierLogo = /^\/shipping-logo\/(maersk|msc)\.svg$/.exec(route);
+    if (carrierLogo) return send(200, fs.readFileSync(path.join('Asset', carrierLogo[1] + '.svg')), 'image/svg+xml');
     const photo = /^\/photo\/([a-f0-9-]+\.(jpeg|png|webp))$/.exec(route);
     if (photo && /^\d{1,2}\.jpeg$/.test(photo[1])) {
       const source = path.join('Asset', photo[1]);

@@ -73,6 +73,10 @@ export function publicPage(lang, data, slug = '', preview = false, options = {})
 
   const languages = ['en', 'id'].map(code => '<a href="' + base + code + suffix + '" lang="' + code +
     '" hreflang="' + code + '"' + (code === lang ? ' aria-current="true"' : '') + '>' + code.toUpperCase() + '</a>').join('');
+  const navigation = '<nav class="main-nav" aria-label="' + t('Main navigation', 'Navigasi utama') + '">' + headerNav + '</nav>';
+  const mobileMenu = '<details class="mobile-menu"><summary aria-label="' + t('Main menu', 'Menu utama') +
+    '"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary>' +
+    navigation + '</details>';
 
   const products = data.products.filter(item => item.enabled);
   const productQuote = item => wa + '?text=' + encodeURIComponent(t('Hello, I would like to ask about ', 'Halo, saya ingin bertanya tentang ') + item.title[lang]);
@@ -208,8 +212,8 @@ export function publicPage(lang, data, slug = '', preview = false, options = {})
   return page(lang, title + ' | ' + brand,
     '<a class="skip-link" href="#main">' + t('Skip to content', 'Lewati ke konten') + '</a>' +
     '<header class="site-header"><div class="wrap nav"><a class="brand" aria-label="' + brand + '" href="' + prefix + '">' + brandMark +
-    '</a><nav class="main-nav" aria-label="' + t('Main navigation', 'Navigasi utama') + '">' + headerNav +
-    '</nav><div class="header-tools"><nav class="language-nav" aria-label="' + t('Language', 'Bahasa') + '">' + languages + '</nav>' + profile + '</div></div></header>' +
+    '</a>' + navigation + '<div class="header-tools"><nav class="language-nav" aria-label="' + t('Language', 'Bahasa') + '">' +
+    languages + '</nav>' + profile + mobileMenu + '</div></div></header>' +
     (preview ? '<div class="preview-bar"><div class="wrap">' + t('Draft preview', 'Pratinjau draf') +
     ' · <a href="/admin">' + t('Back to editor', 'Kembali ke editor') + '</a></div></div>' : '') +
     '<main id="main">' + (entry ? additions.articlePage(entry) : product ? productPage(product, lang, prefix, productQuote(product)) : slug === 'news' ? additions.news() : visible.length ? visible.map((item, index) => section(item, index) + sectionMedia(item)).join('') : '<div class="wrap section">' + format('h1', title) + '</div>') +

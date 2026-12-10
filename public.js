@@ -47,6 +47,31 @@ document.addEventListener('click', event => {
   }
 });
 
+const mobileMenu = document.querySelector('.mobile-menu');
+if (mobileMenu) {
+  mobileMenu.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !mobileMenu.open) return;
+    mobileMenu.open = false;
+    mobileMenu.querySelector('summary').focus();
+  });
+  mobileMenu.addEventListener('click', event => {
+    if (event.target.closest('a')) mobileMenu.open = false;
+  });
+  document.addEventListener('click', event => {
+    if (!mobileMenu.contains(event.target)) mobileMenu.open = false;
+  });
+}
+
+for (const button of document.querySelectorAll('.shipping-pause')) {
+  const ticker = button.previousElementSibling;
+  ticker.dataset.motion = 'running';
+  button.hidden = false;
+  button.addEventListener('click', () => {
+    const pause = ticker.dataset.motion === 'running';
+    ticker.dataset.motion = pause ? 'paused' : 'running';
+    button.textContent = pause ? button.dataset.resume : button.dataset.pause;
+  });
+}
 
 for (const hero of document.querySelectorAll('[data-hero-carousel]')) {
   const slides = [...hero.querySelectorAll('.hero-slide')];

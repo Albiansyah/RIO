@@ -164,15 +164,21 @@ export function productPage(item, lang, prefix, quote) {
 export function shippingPartners(settings, lang) {
   const t = (en, id) => lang === 'id' ? id : en;
   const partners = (settings.partners ?? []).filter(item => item.name && item.logo);
-  const logos = partners.length ? partners.map(item => '<figure class="shipping-logo">' +
-    image(item.logo, item.name) + '<figcaption>' + esc(item.name) + '</figcaption></figure>').join('') :
-    ['Ocean freight', 'Forwarding', 'Destination handling'].map((name, i) =>
-      '<div class="shipping-logo shipping-placeholder"><span aria-hidden="true">' + ['≈', '↗', '⊞'][i] +
-      '</span><p>' + t(name, ['Angkutan laut', 'Freight forwarding', 'Penanganan tujuan'][i]) + '</p></div>').join('');
+  const carriers = partners.length ? partners : [
+    { name: 'Maersk', asset: 'maersk.svg' },
+    { name: 'Mediterranean Shipping Company (MSC)', asset: 'msc.svg' }
+  ];
+  const logos = carriers.map(item => '<li class="shipping-logo">' + (item.asset ?
+    '<img src="/shipping-logo/' + item.asset + '" alt="' + esc(item.name) + '" loading="lazy" decoding="async">' :
+    image(item.logo, item.name)) + '</li>').join('');
+  const pause = t('Pause logos', 'Jeda logo');
+  const resume = t('Resume logos', 'Lanjutkan logo');
   return '<section class="wrap section shipping-partners"><div class="section-head"><div>' +
-    format('h2', t('Shipping partners', 'Mitra pengiriman')) +
-    (partners.length ? '' : format('p', t('Partner logos will be shown here after confirmation.', 'Logo mitra akan ditampilkan setelah dikonfirmasi.'))) +
-    '</div></div><div class="shipping-grid">' + logos + '</div>' +
+    format('h2', partners.length ? t('Shipping partners', 'Mitra pengiriman') : t('Ocean shipping lines', 'Operator pelayaran')) +
+    (partners.length ? '' : format('p', t('Examples of ocean carriers. Contact sales to confirm the shipping line for your order.', 'Contoh operator pelayaran. Hubungi tim sales untuk mengonfirmasi operator pengiriman pesanan Anda.'))) +
+    '</div></div><div class="shipping-ticker"><div class="shipping-track"><ul class="shipping-logos">' + logos +
+    '</ul><ul class="shipping-logos shipping-copy" aria-hidden="true">' + logos + '</ul></div></div>' +
+    '<button type="button" class="shipping-pause" data-resume="' + resume + '" data-pause="' + pause + '" hidden>' + pause + '</button>' +
     ((settings.shippingPhoto ?? '19.jpeg') ? '<figure class="shipping-photo">' +
       image(settings.shippingPhoto ?? '19.jpeg', t('Cargo terminal illustration', 'Ilustrasi terminal kargo')) +
       (illustrativePhotos[settings.shippingPhoto ?? '19.jpeg'] ? format('figcaption', t(...illustrativePhotos[settings.shippingPhoto ?? '19.jpeg'])) : '') +
