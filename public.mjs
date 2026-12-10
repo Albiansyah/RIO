@@ -48,7 +48,7 @@ export function publicPage(lang, data, slug = '', preview = false, options = {})
   const why = strengths.length ? '<section class="wrap section why-section"><div class="section-head"><div>' +
     format('h2', t('Why choose us', 'Mengapa memilih kami')) + '</div></div><div class="sourcing-grid">' +
     strengths.map(item => '<article class="sourcing-card"><div>' + format('h3', item.title[lang]) +
-      format('p', item.body[lang]) + '</div></article>').join('') + '</div></section>' : '';
+      format('p', item.body[lang]) + videoPlayer(item.video, item.title[lang], item.image) + '</div></article>').join('') + '</div></section>' : '';
 
 
   const menuItems = {
@@ -68,8 +68,7 @@ export function publicPage(lang, data, slug = '', preview = false, options = {})
       menuItems[key].map(([href, name]) => '<a href="' + href + '"' +
         (href === prefix + suffix ? ' aria-current="page"' : '') + '>' + name + '</a>').join('') + '</div></details>';
   }).join('');
-  const profile = '<a class="profile-link" href="/admin" aria-label="' + t('Admin sign in', 'Login admin') + '" title="' +
-    t('Admin sign in', 'Login admin') + '"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3.2"/><path d="M5 20v-1.3a7 7 0 0 1 14 0V20"/></svg></a>';
+  const profile = '<a class="profile-link" href="/admin" aria-label="Login" title="Login"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3.2"/><path d="M5 20v-1.3a7 7 0 0 1 14 0V20"/></svg></a>';
 
   const flags = {
     en: '<svg viewBox="0 0 60 36" aria-hidden="true"><path fill="#15305c" d="M0 0h60v36H0z"/><path stroke="#fff" stroke-width="7" d="m0 0 60 36m0-36L0 36"/><path stroke="#c82132" stroke-width="2.5" d="m0 0 60 36m0-36L0 36"/><path stroke="#fff" stroke-width="12" d="M30 0v36M0 18h60"/><path stroke="#c82132" stroke-width="7" d="M30 0v36M0 18h60"/></svg>',
@@ -181,7 +180,7 @@ export function publicPage(lang, data, slug = '', preview = false, options = {})
   const journey = steps ? '<section class="wrap section buyer-journey"><div class="copy-block">' +
     format('h2', steps.title[lang]) +
     button(prefix + '/export', t('Open the export guide', 'Buka panduan ekspor'), 'outline') +
-    '</div><div>' + format('p', steps.body[lang]) + '</div></section>' : '';
+    '</div><div>' + format('p', steps.body[lang]) + videoPlayer(steps.video, steps.title[lang], steps.image) + '</div></section>' : '';
 
   const questions = enabled.filter(item => item.type === 'content' && item.page === 'faq');
   const faq = questions.length ? '<section class="wrap section buyer-faq" id="faq"><div class="section-head"><div>' +

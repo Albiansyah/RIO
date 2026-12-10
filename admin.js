@@ -1,43 +1,123 @@
-﻿async function uploadAsset(endpoint, file, status) {
+async function uploadAsset(endpoint, file, status, progress) {
   const headers = { 'X-NB-Upload': '1', 'Content-Type': 'application/octet-stream' };
   const partSize = 3 * 1024 * 1024;
-  if (document.querySelector('.admin')?.dataset.cloudUpload !== 'true' || file.size <= partSize) {
-    return fetch(endpoint, { method: 'POST', headers, body: file });
+  function show(sent) {
+    const percent = Math.min(100, Math.floor(sent / file.size * 100));
+    if (progress) progress.value = percent;
+    status.textContent = percent === 100 ? 'Transfer selesai. Menyimpan file…' : 'Mengunggah… ' + percent + '%';
   }
+  function post(url, payload, offset = 0) {
+    if (!progress) return fetch(url, { method: 'POST', headers, body: payload });
+    return new Promise((resolve, reject) => {
+      const request = new XMLHttpRequest();
+      request.open('POST', url);
+      for (const [key, value] of Object.entries(headers)) request.setRequestHeader(key, value);
+      request.timeout = 120000;
+      request.upload.onprogress = event => show(offset + event.loaded);
+      request.upload.onload = () => show(offset + payload.size);
+      request.onload = () => resolve({ ok: request.status >= 200 && request.status < 300, text: async () => request.responseText });
+      request.onerror = request.ontimeout = request.onabort = () => reject(new Error('Koneksi unggah terputus. Coba lagi.'));
+      request.send(payload);
+    });
+  }
+  show(0);
+  if (document.querySelector('.admin')?.dataset.cloudUpload !== 'true' || file.size <= partSize) return post(endpoint, file);
+
   const id = crypto.randomUUID().replace(/-/g, '');
   const count = Math.ceil(file.size / partSize);
   for (let index = 0; index < count; index++) {
-    status.textContent = 'Mengunggah bagian ' + (index + 1) + ' dari ' + count + '…';
-    const part = file.slice(index * partSize, Math.min((index + 1) * partSize, file.size));
-    const response = await fetch('/admin/upload-part?id=' + id + '&index=' + index, { method:'POST', headers, body:part });
+    const offset = index * partSize;
+    const part = file.slice(offset, offset + partSize);
+    const response = await post('/admin/upload-part?id=' + id + '&index=' + index, part, offset);
     if (!response.ok) throw new Error(await response.text());
   }
-  status.textContent = 'Menyimpan file…';
+  show(file.size);
   const final = new URL(endpoint, location.origin);
   final.searchParams.set('upload', id);
   final.searchParams.set('count', count);
-  return fetch(final, { method:'POST', headers });
+  return fetch(final, { method: 'POST', headers });
 }
 
+const photoForm = document.querySelector('#upload');
+if (photoForm) {
+  const status = photoForm.querySelector('[role="status"]');
+  const picker = photoForm.querySelector('#photo');
+  const crop = photoForm.querySelector('.photo-crop');
+  const canvas = crop.querySelector('canvas');
+  const output = crop.querySelector('output');
+  const submit = photoForm.querySelector('button[type="submit"]');
+  const { ratio, zoom, cropX, cropY } = photoForm.elements;
+  const ratios = { hero: 16 / 9, mobile: 9 / 16, product: 4 / 3, square: 1 };
+  let source;
+  let selection = 0;
+  let rectangle;
 
-// --- Upload Foto ---
-const form = document.querySelector('#upload');
-if (form) {
-  const status = document.querySelector('#upload-status');
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    const file = document.querySelector('#photo').files[0];
-    if (!file || file.size > 5 * 1024 * 1024) {
-      status.textContent = 'Pilih foto berukuran maksimal 5 MB.';
-      return;
-    }
+  function draw(target, width, height) {
+    target.width = width;
+    target.height = height;
+    target.getContext('2d').drawImage(source, ...rectangle, 0, 0, width, height);
+  }
+
+  function updateCrop() {
+    if (!source) return;
+    const { naturalWidth: w, naturalHeight: h } = source;
+    const aspect = ratios[ratio.value] ?? w / h;
+    const width = Math.min(w, h * aspect) / Number(zoom.value);
+    const height = width / aspect;
+    const x = (w - width) * Number(cropX.value) / 100;
+    const y = (h - height) * Number(cropY.value) / 100;
+    rectangle = [x, y, width, height];
+    const scale = Math.min(1, 1920 / Math.max(width, height));
+    const size = [width, height].map(value => Math.max(1, Math.round(value * scale)));
+    const previewScale = Math.min(1, 480 / Math.max(...size));
+    draw(canvas, ...size.map(value => Math.max(1, Math.round(value * previewScale))));
+    output.value = size.join(' × ') + ' piksel';
+    return size;
+  }
+
+  crop.addEventListener('input', updateCrop);
+  picker.addEventListener('change', async () => {
+    const current = ++selection;
+    const file = picker.files[0];
+    source = null;
+    crop.hidden = true;
+    status.textContent = '';
+    submit.disabled = true;
+    if (!file) return;
+    zoom.value = '1';
+    cropX.value = cropY.value = '50';
+    const url = URL.createObjectURL(file);
     try {
-      status.textContent = 'Mengunggah foto…';
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      if (current !== selection) return;
+      source = image;
+      crop.hidden = false;
+      updateCrop();
+      submit.disabled = false;
+    } catch {
+      if (current === selection) status.textContent = 'Foto tidak bisa dibuka. Pilih JPEG, PNG, atau WebP.';
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  });
+  photoForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!source || submit.disabled) return;
+    submit.disabled = picker.disabled = crop.disabled = true;
+    status.textContent = 'Menyiapkan foto…';
+    try {
+      const finalCanvas = document.createElement('canvas');
+      draw(finalCanvas, ...updateCrop());
+      const file = await new Promise(resolve => finalCanvas.toBlob(resolve, 'image/webp', .88));
+      if (!file || file.size > 5 * 1024 * 1024) throw new Error('Foto terlalu besar. Coba potong lebih rapat.');
       const response = await uploadAsset('/admin/upload', file, status);
-      if (!response.ok) throw new Error('Upload gagal. Periksa format foto dan sesi login.');
+      if (!response.ok) throw new Error(await response.text());
       location.assign('/admin?tab=photos&status=Foto%20ditambahkan');
     } catch (error) {
       status.textContent = error.message;
+      submit.disabled = picker.disabled = crop.disabled = false;
     }
   });
 }
@@ -56,45 +136,52 @@ document.addEventListener('click', event => {
   const action = button.value;
   const messages = {
     publish:    'Publikasikan draf sekarang? Perubahan akan langsung tampil di website publik.',
+    'save-publish': 'Simpan perubahan ini dan publikasikan semua draf yang tersimpan?',
     remove:     'Hapus item ini dari draf? Tindakan ini tidak bisa dibatalkan.',
     deletePhoto:'Hapus foto ini? Pastikan tidak dipakai di draf atau website publik.'
   };
-  if (messages[action] && !confirm(messages[action])) {
+  if (action === 'publish' && dirtyForms.size) {
+    event.preventDefault();
+    alert('Masih ada perubahan di formulir terbuka. Simpan perubahan itu sebelum memublikasikan draf.');
+  } else if (messages[action] && !confirm(messages[action])) {
     event.preventDefault();
   }
 });
 
 // --- Peringatan Perubahan Belum Disimpan ---
-const editorForms = document.querySelectorAll('form.editor');
-let dirty = false;
-for (const form of editorForms) {
-  form.addEventListener('input',  () => { dirty = true; });
-  form.addEventListener('change', () => { dirty = true; });
-  form.addEventListener('submit', () => { dirty = false; });
+const dirtyForms = new Set();
+for (const form of document.querySelectorAll('form.editor')) {
+  form.addEventListener('input', () => dirtyForms.add(form));
+  form.addEventListener('change', () => dirtyForms.add(form));
+  form.addEventListener('submit', () => dirtyForms.delete(form));
 }
 window.addEventListener('beforeunload', event => {
-  if (dirty) { event.preventDefault(); event.returnValue = ''; }
-});const videoForm = document.querySelector('#video-upload');
+  if (dirtyForms.size) { event.preventDefault(); event.returnValue = ''; }
+});
+
+const videoForm = document.querySelector('#video-upload');
 if (videoForm) {
   videoForm.addEventListener('submit', async event => {
     event.preventDefault();
     const file = videoForm.elements.video.files[0];
     const label = videoForm.elements.label.value.trim();
     const status = videoForm.querySelector('[role="status"]');
-    if (!label || !file || file.size > 25 * 1024 * 1024) {
+    if (!label || !file?.size || file.size > 25 * 1024 * 1024) {
       status.textContent = 'Isi nama dan pilih video maksimal 25 MB.';
       return;
     }
     const button = videoForm.querySelector('button');
-    button.disabled = true;
-    status.textContent = 'Mengunggah video...';
+    const progress = videoForm.querySelector('progress');
+    progress.hidden = false;
+    button.disabled = videoForm.elements.video.disabled = videoForm.elements.label.disabled = true;
     try {
-      const response = await uploadAsset('/admin/upload-video?label=' + encodeURIComponent(label), file, status);
+      const response = await uploadAsset('/admin/upload-video?label=' + encodeURIComponent(label), file, status, progress);
       if (!response.ok) throw new Error(await response.text());
       location.assign('/admin?tab=videos&status=' + encodeURIComponent('Video diunggah.'));
     } catch (error) {
       status.textContent = error.message;
-      button.disabled = false;
+      progress.hidden = true;
+      button.disabled = videoForm.elements.video.disabled = videoForm.elements.label.disabled = false;
     }
   });
 }

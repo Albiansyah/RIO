@@ -1,10 +1,6 @@
+import { readFileSync } from 'node:fs';
 ﻿import { Pool } from 'pg';
-const schema = `
-CREATE TABLE IF NOT EXISTS nb_site (id smallint PRIMARY KEY CHECK (id=1), revision integer NOT NULL DEFAULT 1, content jsonb NOT NULL);
-CREATE TABLE IF NOT EXISTS nb_sessions (token text PRIMARY KEY, credential text NOT NULL, expires_at timestamptz NOT NULL);
-CREATE TABLE IF NOT EXISTS nb_media (id text PRIMARY KEY, content bytea NOT NULL);
-CREATE TABLE IF NOT EXISTS nb_upload_parts (owner text NOT NULL, upload text NOT NULL, part int NOT NULL CHECK(part BETWEEN 0 AND 8), content bytea NOT NULL, expires_at timestamptz NOT NULL DEFAULT now()+interval '1 hour', PRIMARY KEY(owner,upload,part));
-CREATE TABLE IF NOT EXISTS nb_rate (key text NOT NULL, bucket bigint NOT NULL, hits int NOT NULL, PRIMARY KEY(key,bucket));`;
+const schema = readFileSync(new URL('./sql/001-riocp.sql', import.meta.url), 'utf8');
 
 export function createPostgresStore(pool) {
   let ready;

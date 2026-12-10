@@ -8,7 +8,7 @@ import { enrichDraft } from './content-seed.mjs';
 import { addCatalogIllustrations, companyPages, editablePages, extendCatalog, normalizeProductIds, productFields, readProductFields } from './catalog.mjs';
 import { brandContent, brandingEditor, dashboard, favicon } from './branding.mjs';
 import { articles, features, featuresEditor, readFeatureForm } from './features.mjs';
-import { videoFormat, videoLimit, videoPattern, serveMedia } from './video.mjs';
+import { videoFormat, videoLimit, videoPattern, videoPlayer, serveMedia } from './video.mjs';
 import { randomBytes, timingSafeEqual, scryptSync } from 'node:crypto';
 
 const brand = 'NB Coconut Charcoal Indonesia';
@@ -87,6 +87,10 @@ function matches(value, saved) {
   return timingSafeEqual(scryptSync(value, salt, 64), saved ? Buffer.from(saved.hash, 'hex') : scryptSync(initial, salt, 64));
 }
 
+const uiIcon = path => '<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="' + path + '"/></svg>';
+const actionLabel = (path, label) => uiIcon(path) + '<span class="action-label">' + label + '</span>';
+const publishIcon = 'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5';
+
 function fields(item, name, index, photos, videos) {
   const input = (field, label, value, multiline = false) =>
     '<label>' + label + (multiline
@@ -144,6 +148,8 @@ function fields(item, name, index, photos, videos) {
 
     '<div class="actions editor-actions">' +
       '<button name="action" value="save" class="button primary">Simpan</button>' +
+      '<button name="action" value="save-publish" class="button outline compact-action" aria-label="Simpan dan terbitkan" title="Simpan dan terbitkan">' +
+      actionLabel(publishIcon, 'Simpan &amp; terbitkan') + '</button>' +
       '<button name="action" value="up" class="button ghost" aria-label="Naikkan">↑ Naik</button>' +
       '<button name="action" value="down" class="button ghost" aria-label="Turunkan">↓ Turun</button>' +
       '<button name="action" value="remove" class="button danger" formnovalidate>Hapus</button>' +
@@ -206,12 +212,19 @@ function admin(data, status, selected) {
     data.emails.map((email, i) => '<label>Email ' + (i + 1) + '<input type="email" name="email" required value="' + esc(email) + '"></label>').join('') +
     '</div><button name="action" value="emails" class="button primary">Simpan Email</button></form>';
 
-  const photos = () => '<form class="editor" id="upload"><label>Upload JPEG, PNG, WebP (maks. 5 MB)<input type="file" id="photo" required accept="image/jpeg,image/png,image/webp"></label><button class="button primary">Upload</button><p role="status" id="upload-status"></p></form><div class="photo-grid">' +
+  const photos = () => '<form class="editor media-upload" id="upload"><label>Foto JPEG, PNG, atau WebP<input type="file" id="photo" required accept="image/jpeg,image/png,image/webp"></label>' +
+    '<fieldset class="photo-crop" hidden><legend>Atur potongan foto</legend><div class="crop-workspace"><canvas role="img" aria-label="Pratinjau potongan foto"></canvas><div class="crop-controls">' +
+    '<label>Penempatan<select name="ratio"><option value="original">Rasio asli</option><option value="hero">Hero lebar · 16:9</option><option value="mobile">Hero HP · 9:16</option><option value="product">Foto produk · 4:3</option><option value="square">Persegi · 1:1</option></select></label>' +
+    '<label>Zoom<input name="zoom" type="range" min="1" max="3" value="1" step=".01"></label>' +
+    '<label>Geser kiri–kanan<input name="cropX" type="range" min="0" max="100" value="50"></label>' +
+    '<label>Geser atas–bawah<input name="cropY" type="range" min="0" max="100" value="50"></label>' +
+    '<output class="crop-dimensions"></output></div></div></fieldset>' +
+    '<button class="button primary" type="submit">Unggah foto</button><p role="status" id="upload-status"></p></form><div class="photo-grid">' +
     data.photos.map(photo => '<form method="post" class="photo-item">' + image(photo, photo) + '<input type="hidden" name="photo" value="' + esc(photo) + '"><button name="action" value="deletePhoto" class="button danger icon-only" aria-label="Hapus foto" formnovalidate>×</button></form>').join('') + '</div>';
 
-  const videos = () => '<form class="editor" id="video-upload"><label>Nama video<input name="label" maxlength="100" required></label><label>Video MP4 atau WebM (maks. 25 MB)<input name="video" type="file" required accept="video/mp4,video/webm"></label><button>Upload video</button><p role="status"></p></form>' +
-    '<p>Pilih video yang sudah diunggah dari editor Halaman atau Produk, lalu publikasikan draf.</p><ul class="video-library">' +
-    data.videos.map(video => '<li><a href="/video/' + video.id + '">' + esc(video.label) + '</a>' +
+  const videos = () => '<form class="editor media-upload" id="video-upload"><label>Nama video<input name="label" maxlength="100" required></label><label>Video MP4 atau WebM (maks. 25 MiB)<input name="video" type="file" required accept="video/mp4,video/webm"></label><button type="submit" class="button primary">Unggah video</button><progress max="100" value="0" aria-label="Progres unggah video" hidden></progress><p role="status"></p></form>' +
+    '<p>Pilih video di editor Halaman atau Produk, lalu gunakan Simpan &amp; terbitkan.</p><ul class="video-library">' +
+    data.videos.map(video => '<li><details><summary>' + esc(video.label) + '</summary>' + videoPlayer(video.id, video.label) + '</details>' +
       '<form method="post"><input type="hidden" name="video" value="' + video.id + '"><button name="action" value="deleteVideo" class="button outline">Hapus</button></form></li>').join('') + '</ul>';
 
   const account = () => '<form method="post" class="editor"><label>Kata sandi saat ini<input type="password" name="current" required autocomplete="current-password"></label><label>Kata sandi baru<input type="password" name="next" required minlength="8" maxlength="256" autocomplete="new-password"></label><label>Ulangi kata sandi baru<input type="password" name="confirm" required minlength="8" maxlength="256" autocomplete="new-password"></label><button name="action" value="password" class="button primary">Ganti Kata Sandi</button></form>';
@@ -221,22 +234,22 @@ function admin(data, status, selected) {
   return page('id', 'Admin | ' + brand,
     '<main class="wrap admin" data-cloud-upload="' + (cloud ? 'true' : 'false') + '">' +
       '<header class="admin-header">' +
-        '<div class="admin-title">' +
-          '<h1>Editor website</h1>' +
-          (tab === 'dashboard' ? '' : draftState) +
-        '</div>' +
+        '<a class="admin-brand" href="/admin" aria-label="Dashboard"><span class="brand">' + brandContent(data.published?.branding) + '</span></a>' +
         '<div class="admin-actions">' +
-          button('/preview/en', 'Preview EN', 'outline') +
-          button('/preview/id', 'Preview ID', 'outline') +
+          '<details class="admin-preview"><summary class="button outline compact-action" aria-label="Pratinjau website" title="Pratinjau website">' +
+            actionLabel('M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Zm10-2a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z', 'Pratinjau') +
+          '</summary><div>' + button('/preview/id', 'Bahasa Indonesia', 'outline') + button('/preview/en', 'English', 'outline') + '</div></details>' +
           '<form method="post" class="inline-form">' +
             '<input type="hidden" name="tab" value="' + tab + '">' +
-            '<button name="action" value="publish" class="button primary">Publikasikan</button>' +
-            '<button name="action" value="logout" class="button ghost" formnovalidate>Keluar</button>' +
+            '<button name="action" value="publish" class="button primary compact-action" aria-label="Publikasikan" title="Publikasikan">' + actionLabel(publishIcon, 'Publikasikan') + '</button>' +
+            '<button name="action" value="logout" class="button outline compact-action" aria-label="Keluar" title="Keluar" formnovalidate>' +
+              actionLabel('M10 4H4v16h6m4-12 4 4-4 4m-6-4h10', 'Keluar') + '</button>' +
           '</form>' +
+          '<button class="admin-menu-toggle button outline" type="button" aria-label="Menu editor" aria-controls="admin-sidebar" aria-expanded="false" hidden>' +
+            uiIcon('M4 6h16M4 12h16M4 18h16') + '</button>' +
         '</div>' +
       '</header>' +
-      '<div class="admin-layout"><button class="admin-menu-toggle button outline" type="button" aria-controls="admin-sidebar" aria-expanded="false" hidden>' +
-        '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h18M3 12h18M3 18h18"/></svg>Menu admin</button>' +
+      '<div class="admin-layout">' +
       '<aside class="admin-sidebar" id="admin-sidebar"><nav class="admin-nav" aria-label="Bagian editor">' + nav + '</nav></aside>' +
       '<div class="admin-main">' +
       (status
@@ -246,7 +259,7 @@ function admin(data, status, selected) {
           '</div>'
         : '') +
       '<section class="admin-panel">' +
-        format('h2', panels[tab]) +
+        '<div class="admin-page-heading">' + format('h1', panels[tab]) + (tab === 'dashboard' ? '' : draftState) + '</div>' +
         renderers[tab]() +
       '</section></div></div>' +
     '</main>' +
@@ -255,14 +268,14 @@ function admin(data, status, selected) {
 }
 
 function login(branding, error = '') {
-  return page('id', 'Login admin | ' + brand,
+  return page('id', 'Login | ' + brand,
     '<main class="wrap login-page"><div class="login-card"><div class="brand" aria-hidden="true">' +
-    brandContent(branding) + '</div><h1>Login admin</h1><p class="muted">Masuk untuk mengelola konten website.</p>' +
+    brandContent(branding) + '</div><h1>Login</h1>' +
     (error ? '<p class="login-error" role="alert">' + esc(error) + '</p>' : '') +
     '<form method="post"><label>Username<input name="username" required autocomplete="username"></label>' +
     '<label>Kata sandi<input name="password" type="password" required autocomplete="current-password"></label>' +
-    '<div class="actions"><button type="submit" class="button primary">Masuk</button>' +
-    button('/id', 'Kembali ke Beranda', 'outline') + '</div></form></div></main>', favicon(branding));
+    '<div class="login-actions">' + button('/id', 'Ke Beranda', 'outline') +
+    '<button type="submit" class="button primary">Masuk</button></div></form></div></main>', favicon(branding));
 }
 
 
@@ -401,7 +414,7 @@ export async function handleRequest(req, res, { staticSite = false } = {}) {
       const ext = video ? videoFormat(bytes) : photoType(bytes);
       if (!ext) return send(415, video ? 'Gunakan video MP4 atau WebM.' : 'Format gambar tidak didukung.');
       const id = randomBytes(16).toString('hex') + '.' + ext;
-      await writeMedia(id, bytes);
+      await writeMedia(id, bytes, (video ? 'video/' : 'image/') + ext);
       try {
         await updateState(latest => {
           if (video) latest.videos.push({ id, label });
@@ -492,10 +505,8 @@ export async function handleRequest(req, res, { staticSite = false } = {}) {
     const item = items[index];
     if (form.has('item_sig') && (!item || form.get('item_sig') !== digest(JSON.stringify(item))))
       return send(409, 'Item sudah berubah. Muat ulang editor sebelum menyimpan.');
-    if (action === 'publish') {
-      latest.published = publication(latest);
-      latest.publishedAt = new Date().toISOString();
-    } else if (action === 'reset-logo' || action === 'reset-icon') {
+    const publishing = action === 'publish' || action === 'save-publish';
+    if (action === 'reset-logo' || action === 'reset-icon') {
       latest.branding[action.slice(6)] = '';
     }
     else if (action === 'emails') {
@@ -513,24 +524,33 @@ export async function handleRequest(req, res, { staticSite = false } = {}) {
       latest.photos = latest.photos.filter(photo => photo !== name);
     } else if (action === 'add' && ['sections', 'products', 'articles'].includes(collection)) {
       items.push({ page: 'about', id: randomBytes(8).toString('hex'), ...block(collection === 'sections' ? 'content' : collection === 'articles' ? 'article' : 'product', pair('New entry', 'Entri baru'), pair('', '')), enabled: false });
-    } else if (item && action === 'save') {
+    } else if (item && (action === 'save' || action === 'save-publish')) {
       item.title = pair(form.get('title_en'), form.get('title_id'));
       item.body = pair(form.get('body_en'), form.get('body_id'));
       item.image = latest.photos.includes(form.get('image')) ? form.get('image') : '';
       item.layout = form.get('layout') === 'stack' ? 'stack' : 'split';
       item.enabled = form.has('enabled');
-      if (collection !== 'articles' && form.has('video')) item.video = latest.videos.find(video => video.id === form.get('video'))?.id ?? '';
+      if (collection !== 'articles' && form.has('video')) {
+        const selected = form.get('video');
+        if (selected && !latest.videos.some(video => video.id === selected))
+          return send(400, 'Video sudah tidak ada di pustaka. Muat ulang editor dan pilih lagi.');
+        item.video = selected;
+      }
       if (item.type === 'content') item.page = Object.hasOwn(editablePages, form.get('page')) ? form.get('page') : 'about';
       if (collection === 'products' && form.has('specs_id')) item.details = readProductFields(form, latest.photos);
     } else if (item && action === 'remove') items.splice(index, 1);
     else if (item && ['up', 'down'].includes(action)) {
       const target = index + (action === 'up' ? -1 : 1);
       if (items[target]) [items[index], items[target]] = [items[target], items[index]];
-    } else return send(400, 'Perubahan tidak valid.');
+    } else if (action !== 'publish') return send(400, 'Perubahan tidak valid.');
+    if (publishing) {
+      latest.published = publication(latest);
+      latest.publishedAt = new Date().toISOString();
+    }
     await saveState(latest);
     if (action === 'deletePhoto' && /^[a-f0-9]{32}\.(jpeg|png|webp)$/.test(form.get('photo') ?? '')) await deleteMedia(form.get('photo'));
     const targetTab = ['sections', 'products', 'articles'].includes(collection) ? collection : action === 'deletePhoto' ? 'photos' : ['features', 'emails'].includes(action) ? 'features' : action.startsWith('reset-') ? 'branding' : form.get('tab') || 'dashboard';
-    return redirect('/admin?tab=' + encodeURIComponent(targetTab) + '&status=' + encodeURIComponent(action === 'publish' ? 'Perubahan sudah terbit.' : 'Perubahan draf disimpan.'));
+    return redirect('/admin?tab=' + encodeURIComponent(targetTab) + '&status=' + encodeURIComponent(publishing ? 'Perubahan sudah terbit.' : 'Perubahan draf disimpan.'));
   } catch (error) {
     if (error instanceof WriteConflict && !res.headersSent) return send(409, 'Data berubah di sesi lain. Muat ulang halaman sebelum menyimpan.');
     console.error(error.code ?? error.name);

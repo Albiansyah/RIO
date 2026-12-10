@@ -3,7 +3,8 @@
   "framework": null,
   "functions": {
     "api/site.mjs": {
-      "includeFiles": "{*.mjs,*.js,*.css,*.json,Asset/**}"
+      "includeFiles": "{*.mjs,*.js,*.css,Asset/**,sql/**}",
+      "maxDuration": 60
     }
   },
   "rewrites": [

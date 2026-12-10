@@ -1,5 +1,5 @@
 ﻿import { Readable } from 'node:stream';
-import { mediaSize, streamMedia } from './storage.mjs';
+import { mediaSize, signedMediaUrl, streamMedia } from './storage.mjs';
 import { esc } from './html.mjs';
 
 export const videoLimit = 25 * 1024 * 1024;
@@ -19,6 +19,11 @@ export function videoPlayer(id, label, poster = '') {
 
 export async function serveMedia(req, res, id, type) {
   if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405).end(); return; }
+  const location = await signedMediaUrl(id);
+  if (location) {
+    res.writeHead(307, { Location: location, 'Cache-Control': 'private, no-store' }).end();
+    return;
+  }
   const size = await mediaSize(id);
   if (!size) { res.writeHead(404).end(); return; }
   const headers = { 'Content-Type': type,

@@ -7,7 +7,9 @@
   "scripts": {
     "start": "node app.js",
     "dev": "node --watch app.js",
-    "export:nimbus": "node scripts/export-nimbus.mjs"
+    "export:nimbus": "node scripts/export-nimbus.mjs",
+    "setup:supabase": "node --env-file-if-exists=.env scripts/setup-supabase.mjs",
+    "import:supabase": "node --env-file-if-exists=.env scripts/import-local.mjs --apply --require-storage"
   },
   "dependencies": {
     "pg": "^8.23.1"

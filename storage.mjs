@@ -2,11 +2,13 @@
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { connectPostgres } from './postgres.mjs';
+import { supabaseMediaFromEnv } from './supabase-media.mjs';
 
 const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
 export const cloud = Boolean(url);
 export const readOnlyPreview = Boolean(process.env.VERCEL && !url);
 const database = url ? connectPostgres(url) : null;
+const objectStorage = database ? supabaseMediaFromEnv() : null;
 const state = '.nb-content.json';
 const sessions = new Map();
 const rate = new Map();
@@ -64,15 +66,18 @@ export async function allowRequest(req,type,max) {
   return true;
 }
 const mediaPath = id => path.join('.nb-uploads',id);
-export async function writeMedia(id,bytes) {
+export async function writeMedia(id,bytes,type) {
+  if (objectStorage) return objectStorage.write(id,bytes,type);
   if (database) return database.writeMedia(id,bytes);
   fs.mkdirSync('.nb-uploads',{recursive:true});
   fs.writeFileSync(mediaPath(id),bytes);
 }
 export async function deleteMedia(id) {
+  if (objectStorage) await objectStorage.remove(id);
   if (database) return database.deleteMedia(id);
   fs.rmSync(mediaPath(id),{force:true});
 }
+export const signedMediaUrl = id => objectStorage?.signedUrl(id);
 export async function mediaSize(id) {
   if (database) return database.mediaSize(id);
   return fs.existsSync(mediaPath(id)) ? fs.statSync(mediaPath(id)).size : null;

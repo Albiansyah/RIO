@@ -28,7 +28,11 @@ Arah visual mengikuti [unslop oleh Damir Sokolovsky](https://github.com/heydamir
 
 ## Video di admin
 
-Buka tab Video, unggah MP4 atau WebM maksimal 25 MB, lalu pilih video pada editor Halaman atau Produk. Simpan draf, periksa Preview EN/ID, dan publikasikan. File video tersimpan di .nb-uploads bersama foto. Batas upload pada proxy atau paket hosting juga berlaku.
+Buka tab Video dan unggah MP4 atau WebM maksimal 25 MiB. Bilah progres menampilkan transfer berkas, lalu pesan status menampilkan tahap penyimpanan. Pilih video dari editor Halaman atau Produk lalu klik Simpan & terbitkan. Untuk meninjau dulu, gunakan Simpan, buka Pratinjau EN/ID, lalu Publikasikan.
+
+Di tab Foto, pilih foto untuk melihat pratinjau potongan. Pilih rasio menurut penempatan, atur zoom dan posisi, lalu cek ukuran piksel sebelum mengunggah.
+
+Mode lokal menyimpan media di `.nb-uploads`. Konfigurasi Vercel dan Supabase menyimpan media di bucket private.
 
 ## Foto ilustrasi
 
@@ -39,15 +43,30 @@ Buka tab Video, unggah MP4 atau WebM maksimal 25 MB, lalu pilih video pada edito
 
 Keempat foto di atas digunakan sebagai ilustrasi. Ganti dari editor Halaman atau Pengaturan bila aset resmi tersedia.
 
-## Deployment Vercel
+## Deployment Vercel + Supabase
+
+- Project Supabase **RioCP**
+- Akun Supabase **qalefootball@gmail.com**
+- Project ref `jqkvovdztarpeyyiafpo`
+- URL project `https://jqkvovdztarpeyyiafpo.supabase.co`
+- Bucket private `nb-media` untuk foto dan video
 
 Proyek ini menggunakan Vercel Function Node.js. Pilih Root Directory yang berisi `vercel.json` dan `package.json`, tanpa override Build Command atau Output Directory. Gunakan Node.js 24.x di dashboard.
 
-1. Tautkan PostgreSQL (misalnya Neon dari Marketplace) dan atur `DATABASE_URL` atau `POSTGRES_URL` menggunakan koneksi pooled dengan TLS. Gunakan database terpisah untuk Preview dan Production.
-2. Atur `NB_ADMIN_PASSWORD` melalui Environment Variables. Pada database baru, ini menjadi kata sandi awal akun `admin` (minimal 8 karakter). Gunakan kata sandi unik. Password yang sudah disimpan dari panel admin mengambil alih nilai awal.
-3. Jika perlu membawa konten lokal yang sudah ada, jalankan `node scripts/import-local.mjs --apply` dengan URL database tujuan tersedia di environment lokal. Jalankan sebelum mengubah data dari admin production. Import hanya berjalan untuk database kosong dan membawa isi CMS, termasuk ajuan, hash kata sandi, dan file yang dirujuk. Jangan commit file data atau secret.
-4. Deploy, lalu cek `/`, `/id`, `/en`, dan `/admin`. Uji kirim ajuan, simpan/publish draf, dan unggah serta putar video. Periksa ulang setelah redeploy untuk memastikan data tetap ada.
+1. Pasang variabel berikut di Vercel. Gunakan database dan bucket terpisah untuk Preview jika preview memerlukan admin aktif.
 
-Tabel `nb_*` dibuat saat koneksi pertama. Konten, sesi, dan media tersimpan di PostgreSQL. Browser membagi unggahan besar menjadi bagian 3 MiB. Video dapat dilayani dengan HTTP Range. Jangan gunakan database produksi sebagai database preview. Simpan cadangan database sesuai kebijakan proyek.
+   | Variabel | Isi |
+   | --- | --- |
+   | `DATABASE_URL` | URL PostgreSQL **Transaction pooler** dari menu Connect di RioCP, dengan kata sandi database dan TLS |
+   | `SUPABASE_URL` | URL project Supabase di atas |
+   | `SUPABASE_SECRET_KEY` | Secret key project, khusus fungsi server |
+   | `SUPABASE_STORAGE_BUCKET` | `nb-media` atau nama bucket private yang dipilih |
+   | `NB_ADMIN_PASSWORD` | Kata sandi awal akun `admin` pada database kosong, minimal 8 karakter |
+
+2. Untuk setup dari dashboard, buka SQL Editor di RioCP dan jalankan isi [sql/001-riocp.sql](sql/001-riocp.sql). Buat bucket private `nb-media` dari menu Storage dengan batas file minimal 25 MiB. Alternatifnya, dengan variabel Supabase yang sama di environment lokal atau `.env`, jalankan `npm run setup:supabase` untuk memeriksa database, membuat tabel CMS, dan menyiapkan bucket private sekaligus. Password yang pernah diubah di panel admin mengambil alih password awal.
+3. Jika perlu membawa konten lokal, jalankan `npm run import:supabase` sebelum mengubah data dari admin production. Import hanya mengisi database kosong. Script membawa draf, publikasi, ajuan, dan hash kata sandi ke PostgreSQL serta menyalin foto dan video ke bucket.
+4. Deploy, lalu cek `/id`, `/en`, dan `/admin`. Uji kirim ajuan, buat dan edit entri, preview, publish, unggah foto dan video, lalu putar dan geser posisi video. Periksa ulang setelah redeploy untuk memastikan data tetap ada.
+
+Tabel `nb_*` dibuat saat koneksi pertama dengan RLS aktif. Konten dan sesi tersimpan di PostgreSQL. Browser membagi unggahan besar menjadi bagian 3 MiB, kemudian aplikasi memvalidasi file utuh dan menyimpannya di bucket. Setelah akses media diperiksa, foto dan video dilayani melalui URL Storage bertanda tangan. Media yang sudah berada di PostgreSQL tetap dapat dibaca melalui jalur lama. Gunakan bucket dan database terpisah untuk Preview dan Production.
 
 Tanpa variabel PostgreSQL pada Vercel, halaman publik menampilkan konten awal untuk preview, dengan kontak WhatsApp dan pengecualian dari indeks pencarian. Admin, unggahan, dan formulir tersimpan memerlukan PostgreSQL. Mode lokal tetap memakai file lokal jika PostgreSQL tidak dikonfigurasi.
