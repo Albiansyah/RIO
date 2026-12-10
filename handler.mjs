@@ -282,7 +282,7 @@ function photoType(bytes) {
   if (bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP') return 'webp';
 }
 
-export async function handleRequest(req, res) {
+export async function handleRequest(req, res, { staticSite = false } = {}) {
   const url = new URL(req.url, 'http://localhost');
   const route = url.pathname;
   const send = (status, content, type = 'text/html; charset=utf-8') => {
@@ -342,7 +342,7 @@ export async function handleRequest(req, res) {
         (slug === 'about' && Object.hasOwn(companyPages, detail) && site.sections.some(entry => entry.enabled && entry.page === detail));
       if (!exists) return send(404, language === 'id' ? 'Halaman tidak ditemukan.' : 'Page not found.');
       const inquiry = url.searchParams.get('inquiry') === 'sent' ? { status: 'sent' } : {};
-      return send(200, publicPage(language, site, slug, preview, { article: slug === 'news' ? detail : '', product: slug === 'products' ? detail : '', company: slug === 'about' ? detail : '', inquiry, readOnly: readOnlyPreview }));
+      return send(200, publicPage(language, site, slug, preview, { article: slug === 'news' ? detail : '', product: slug === 'products' ? detail : '', company: slug === 'about' ? detail : '', inquiry, readOnly: readOnlyPreview, staticSite }));
     };
     if (publicRoute) return ['GET', 'HEAD'].includes(req.method) ? publicResult(publicRoute, publishedSite) : send(405, 'Metode tidak tersedia.');
 
@@ -374,6 +374,7 @@ export async function handleRequest(req, res) {
       return await serveMedia(req, res, requestedVideo, requestedVideo.endsWith('.mp4') ? 'video/mp4' : 'video/webm');
     }
     if (route !== '/admin' && !previewRoute && route !== '/admin/upload' && route !== '/admin/upload-video' && route !== '/admin/upload-part') return send(404, 'Halaman tidak ditemukan.');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     if (route === '/admin/upload' || route === '/admin/upload-video') {
       if (req.method !== 'POST') return send(405, 'Metode tidak tersedia.');
       if (!signedIn || req.headers['x-nb-upload'] !== '1') return send(403, 'Silakan masuk.');
@@ -434,7 +435,9 @@ export async function handleRequest(req, res) {
     if (previewRoute) return signedIn ? publicResult(previewRoute, data, true) : redirect('/admin');
     if (req.method === 'GET') return send(200, signedIn ? admin(data, url.searchParams.get('status'), url.searchParams.get('tab')) : login(data.published?.branding));
     if (req.method !== 'POST') return send(405, 'Metode tidak tersedia.');
-    const form = new URLSearchParams((await body(req, 256 * 1024)).toString());
+    let form;
+    try { form = new URLSearchParams((await body(req, 256 * 1024)).toString()); }
+    catch { return send(413, 'Ukuran formulir melebihi batas.'); }
     if (!signedIn) {
       if (!data.credential && initial.length < 8) return send(503, 'Atur NB_ADMIN_PASSWORD minimal 8 karakter pada server.');
       if (!await allowRequest(req, 'login', 12)) return send(429, 'Terlalu banyak percobaan login. Coba beberapa menit lagi.');
@@ -451,7 +454,7 @@ export async function handleRequest(req, res) {
     const action = form.get('action');
     if (action === 'logout') {
       await endSession(token);
-      return redirect('/admin', 'nb_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');
+      return redirect('/admin', 'nb_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' + (process.env.NODE_ENV === 'production' ? '; Secure' : ''));
     }
     if (action === 'password') {
       const next = form.get('next') ?? '';

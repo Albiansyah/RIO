@@ -14,6 +14,14 @@ Pada paket yang menyediakan Setup Node.js App, pilih Node.js 24 jika tersedia, a
 
 Gunakan satu proses aplikasi dengan penyimpanan persisten. Cadangkan `.nb-content.json` (konten dan hash kata sandi) serta `.nb-uploads`. Konfigurasi panel perlu diuji pada paket yang dipilih.
 
+## DomaiNesia Nimbus One
+
+Nimbus One melayani hasil ekspor statis. Admin tetap berjalan di komputer operator dengan Node.js 24. Setelah mengedit konten, mengunggah media, dan menekan Publikasikan di admin lokal, jalankan `npm run export:nimbus`. Perintah ini membuat satu folder baru di `nimbus-dist` berisi halaman EN/ID dan media publik yang digunakan.
+
+Unggah isi folder yang dilaporkan sebagai folder siap ke document root domain di cPanel (biasanya `public_html`). Di website publik, tombol Hubungi Tim Sales membuka WhatsApp. Login, editor, dan inbox tersedia di aplikasi lokal. Setiap pembaruan publik memerlukan ekspor dan unggahan ulang. Hapus media lama yang sudah tidak dipakai dari document root saat memperbarui publikasi.
+
+Cadangkan `.nb-content.json` dan `.nb-uploads` di komputer operator. Folder hasil ekspor berisi berkas yang memang untuk pengunjung. Simpan kode aplikasi, file konfigurasi, dan cadangan di luar document root.
+
 Arah visual mengikuti [unslop oleh Damir Sokolovsky](https://github.com/heydamir/unslop).
 
 

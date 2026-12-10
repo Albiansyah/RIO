@@ -6,7 +6,8 @@
   },
   "scripts": {
     "start": "node app.js",
-    "dev": "node --watch app.js"
+    "dev": "node --watch app.js",
+    "export:nimbus": "node scripts/export-nimbus.mjs"
   },
   "dependencies": {
     "pg": "^8.23.1"

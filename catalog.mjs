@@ -171,14 +171,12 @@ export function shippingPartners(settings, lang) {
   const logos = carriers.map(item => '<li class="shipping-logo">' + (item.asset ?
     '<img src="/shipping-logo/' + item.asset + '" alt="' + esc(item.name) + '" loading="lazy" decoding="async">' :
     image(item.logo, item.name)) + '</li>').join('');
-  const pause = t('Pause logos', 'Jeda logo');
-  const resume = t('Resume logos', 'Lanjutkan logo');
   return '<section class="wrap section shipping-partners"><div class="section-head"><div>' +
     format('h2', partners.length ? t('Shipping partners', 'Mitra pengiriman') : t('Ocean shipping lines', 'Operator pelayaran')) +
     (partners.length ? '' : format('p', t('Examples of ocean carriers. Contact sales to confirm the shipping line for your order.', 'Contoh operator pelayaran. Hubungi tim sales untuk mengonfirmasi operator pengiriman pesanan Anda.'))) +
-    '</div></div><div class="shipping-ticker"><div class="shipping-track"><ul class="shipping-logos">' + logos +
+    '</div></div><div class="shipping-ticker" tabindex="0" role="region" aria-label="' +
+    t('Shipping logos', 'Logo pengiriman') + '"><div class="shipping-track"><ul class="shipping-logos">' + logos +
     '</ul><ul class="shipping-logos shipping-copy" aria-hidden="true">' + logos + '</ul></div></div>' +
-    '<button type="button" class="shipping-pause" data-resume="' + resume + '" data-pause="' + pause + '" hidden>' + pause + '</button>' +
     ((settings.shippingPhoto ?? '19.jpeg') ? '<figure class="shipping-photo">' +
       image(settings.shippingPhoto ?? '19.jpeg', t('Cargo terminal illustration', 'Ilustrasi terminal kargo')) +
       (illustrativePhotos[settings.shippingPhoto ?? '19.jpeg'] ? format('figcaption', t(...illustrativePhotos[settings.shippingPhoto ?? '19.jpeg'])) : '') +

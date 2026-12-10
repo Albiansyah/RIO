@@ -71,8 +71,13 @@ export function publicPage(lang, data, slug = '', preview = false, options = {})
   const profile = '<a class="profile-link" href="/admin" aria-label="' + t('Admin sign in', 'Login admin') + '" title="' +
     t('Admin sign in', 'Login admin') + '"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3.2"/><path d="M5 20v-1.3a7 7 0 0 1 14 0V20"/></svg></a>';
 
+  const flags = {
+    en: '<svg viewBox="0 0 60 36" aria-hidden="true"><path fill="#15305c" d="M0 0h60v36H0z"/><path stroke="#fff" stroke-width="7" d="m0 0 60 36m0-36L0 36"/><path stroke="#c82132" stroke-width="2.5" d="m0 0 60 36m0-36L0 36"/><path stroke="#fff" stroke-width="12" d="M30 0v36M0 18h60"/><path stroke="#c82132" stroke-width="7" d="M30 0v36M0 18h60"/></svg>',
+    id: '<svg viewBox="0 0 60 36" aria-hidden="true"><path fill="#fff" d="M0 0h60v36H0z"/><path fill="#e70011" d="M0 0h60v18H0z"/></svg>'
+  };
   const languages = ['en', 'id'].map(code => '<a href="' + base + code + suffix + '" lang="' + code +
-    '" hreflang="' + code + '"' + (code === lang ? ' aria-current="true"' : '') + '>' + code.toUpperCase() + '</a>').join('');
+    '" hreflang="' + code + '" aria-label="' + (code === 'en' ? 'English' : 'Bahasa Indonesia') + '"' +
+    (code === lang ? ' aria-current="true"' : '') + '>' + flags[code] + '<span>' + code.toUpperCase() + '</span></a>').join('');
   const navigation = '<nav class="main-nav" aria-label="' + t('Main navigation', 'Navigasi utama') + '">' + headerNav + '</nav>';
   const mobileMenu = '<details class="mobile-menu"><summary aria-label="' + t('Main menu', 'Menu utama') +
     '"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary>' +
@@ -187,7 +192,7 @@ export function publicPage(lang, data, slug = '', preview = false, options = {})
       videoPlayer(item.video, item.title[lang], item.image) + '</div></details>').join('') + '</div></section>' : '';
 
 
-  const inquiryBlock = source => options.readOnly ?
+  const inquiryBlock = source => options.readOnly || options.staticSite ?
     '<section class="wrap section quick-inquiry" id="quick-inquiry"><div class="copy-block">' +
     format('h2', t('Talk to sales', 'Hubungi tim sales')) +
     format('p', t('Send your product, quantity and destination through WhatsApp.', 'Sampaikan produk, jumlah, dan tujuan pengiriman lewat WhatsApp.')) +
@@ -213,7 +218,7 @@ export function publicPage(lang, data, slug = '', preview = false, options = {})
     '<a class="skip-link" href="#main">' + t('Skip to content', 'Lewati ke konten') + '</a>' +
     '<header class="site-header"><div class="wrap nav"><a class="brand" aria-label="' + brand + '" href="' + prefix + '">' + brandMark +
     '</a>' + navigation + '<div class="header-tools"><nav class="language-nav" aria-label="' + t('Language', 'Bahasa') + '">' +
-    languages + '</nav>' + profile + mobileMenu + '</div></div></header>' +
+    languages + '</nav>' + (options.staticSite ? '' : profile) + mobileMenu + '</div></div></header>' +
     (preview ? '<div class="preview-bar"><div class="wrap">' + t('Draft preview', 'Pratinjau draf') +
     ' · <a href="/admin">' + t('Back to editor', 'Kembali ke editor') + '</a></div></div>' : '') +
     '<main id="main">' + (entry ? additions.articlePage(entry) : product ? productPage(product, lang, prefix, productQuote(product)) : slug === 'news' ? additions.news() : visible.length ? visible.map((item, index) => section(item, index) + sectionMedia(item)).join('') : '<div class="wrap section">' + format('h1', title) + '</div>') +

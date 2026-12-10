@@ -62,15 +62,77 @@ if (mobileMenu) {
   });
 }
 
-for (const button of document.querySelectorAll('.shipping-pause')) {
-  const ticker = button.previousElementSibling;
-  ticker.dataset.motion = 'running';
-  button.hidden = false;
-  button.addEventListener('click', () => {
-    const pause = ticker.dataset.motion === 'running';
-    ticker.dataset.motion = pause ? 'paused' : 'running';
-    button.textContent = pause ? button.dataset.resume : button.dataset.pause;
+for (const ticker of document.querySelectorAll('.shipping-ticker')) {
+  ticker.dataset.motion = '';
+  const copy = ticker.querySelector('.shipping-copy');
+  let visible = false;
+  let frame = 0;
+  let previous = 0;
+  let carry = 0;
+  let manualUntil = 0;
+  let pageOffset = window.scrollY;
+  let scrollBoost = 0;
+  let automaticPosition = ticker.scrollLeft;
+  const activePointers = new Set();
+  const defer = () => { manualUntil = performance.now() + 1000; };
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    frame = previous = carry = scrollBoost = 0;
+  };
+  const tick = now => {
+    const elapsed = previous ? Math.min(now - previous, 50) : 0;
+    previous = now;
+    if (!activePointers.size && now > manualUntil && !ticker.matches(':focus-visible')) {
+      const period = copy.offsetLeft - copy.previousElementSibling.offsetLeft;
+      if (period > 0) {
+        carry += elapsed * (.036 + scrollBoost);
+        scrollBoost *= Math.exp(-elapsed / 180);
+        const pixels = Math.floor(carry);
+        carry -= pixels;
+        if (pixels) {
+          ticker.scrollLeft = (ticker.scrollLeft + pixels) % period;
+          automaticPosition = ticker.scrollLeft;
+        }
+      }
+    }
+    frame = requestAnimationFrame(tick);
+  };
+  const sync = () => {
+    if (!visible || reduced.matches || document.hidden) stop();
+    else if (!frame) frame = requestAnimationFrame(tick);
+  };
+  ticker.addEventListener('pointerdown', event => {
+    activePointers.add(event.pointerId);
+    defer();
   });
+  const release = event => {
+    if (activePointers.delete(event.pointerId)) defer();
+  };
+  window.addEventListener('pointerup', release);
+  window.addEventListener('pointercancel', release);
+  window.addEventListener('blur', () => activePointers.clear());
+  ticker.addEventListener('wheel', defer, { passive: true });
+  ticker.addEventListener('touchend', defer, { passive: true });
+  ticker.addEventListener('scroll', () => {
+    if (ticker.scrollLeft !== automaticPosition) defer();
+  }, { passive: true });
+  ticker.addEventListener('keydown', defer);
+  window.addEventListener('scroll', () => {
+    const distance = Math.abs(window.scrollY - pageOffset);
+    pageOffset = window.scrollY;
+    if (visible && !reduced.matches) scrollBoost = Math.min(.65, scrollBoost + distance / 360);
+  }, { passive: true });
+  reduced.addEventListener('change', sync);
+  document.addEventListener('visibilitychange', sync);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    }).observe(ticker);
+  } else {
+    visible = true;
+    sync();
+  }
 }
 
 for (const hero of document.querySelectorAll('[data-hero-carousel]')) {
