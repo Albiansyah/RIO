@@ -261,7 +261,8 @@ function login(branding, error = '') {
     (error ? '<p class="login-error" role="alert">' + esc(error) + '</p>' : '') +
     '<form method="post"><label>Username<input name="username" required autocomplete="username"></label>' +
     '<label>Kata sandi<input name="password" type="password" required autocomplete="current-password"></label>' +
-    '<button class="button primary">Masuk</button></form></div></main>', favicon(branding));
+    '<div class="actions"><button type="submit" class="button primary">Masuk</button>' +
+    button('/id', 'Kembali ke Beranda', 'outline') + '</div></form></div></main>', favicon(branding));
 }
 
 
