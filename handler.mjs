@@ -13,6 +13,8 @@ import { hasExtraMedia, mediaFields, readExtraMedia } from './item-media.mjs';
 import { randomBytes, timingSafeEqual, scryptSync } from 'node:crypto';
 
 const brand = 'NB Coconut Charcoal Indonesia';
+const adminScript = fs.readFileSync(new URL('./admin.js', import.meta.url));
+const adminScriptVersion = digest(adminScript).slice(0, 12);
 const domain = 'nbcoconutcharcoalindonesia.com';
 const initial = process.env.NB_ADMIN_PASSWORD ?? (process.env.NODE_ENV === 'production' ? '' : 'NBC2026!');
 const pair = (en, id) => ({ en, id });
@@ -228,7 +230,7 @@ function admin(data, status, selected) {
     '<label>Geser kiri–kanan<input name="cropX" type="range" min="0" max="100" value="50"></label>' +
     '<label>Geser atas–bawah<input name="cropY" type="range" min="0" max="100" value="50"></label>' +
     '<output class="crop-dimensions"></output></div></div></fieldset>' +
-    '<button class="button primary" type="submit" hidden disabled>Unggah hasil crop</button></form><div class="photo-grid">' +
+    '<button class="button primary" type="submit" data-crop-upload hidden disabled>Unggah hasil crop</button></form><div class="photo-grid">' +
     data.photos.map(photo => '<form method="post" class="photo-item">' + image(photo, photo) + '<input type="hidden" name="photo" value="' + esc(photo) + '"><button name="action" value="deletePhoto" class="button danger icon-only" aria-label="Hapus foto" formnovalidate>×</button></form>').join('') + '</div>';
 
   const videos = () => '<form class="editor media-upload" id="video-upload"><label>Nama video<input name="label" maxlength="100" required></label><label>Video MP4 atau WebM (maks. 25 MiB)<input name="video" type="file" required accept="video/mp4,video/webm"></label><button type="submit" class="button primary">Unggah video</button><progress max="100" value="0" aria-label="Progres unggah video" hidden></progress><p role="status"></p></form>' +
@@ -278,7 +280,7 @@ function admin(data, status, selected) {
         renderers[tab]() +
       '</section></div></div>' +
     '</main>' +
-    '<script src="/admin.js" defer></script>', favicon(data.published?.branding)
+    '<script src="/admin.js?v=' + adminScriptVersion + '" defer></script>', favicon(data.published?.branding)
   );
 }
 
@@ -324,7 +326,8 @@ export async function handleRequest(req, res, { staticSite = false } = {}) {
   };
   try {
     if (route === '/') return redirect('/en');
-    if (['/style.css', '/admin.js', '/public.js'].includes(route)) return send(200, fs.readFileSync(route.slice(1)), route.endsWith('.css') ? 'text/css' : 'text/javascript');
+    if (route === '/admin.js') return send(200, adminScript, 'text/javascript; charset=utf-8');
+    if (['/style.css', '/public.js'].includes(route)) return send(200, fs.readFileSync(route.slice(1)), route.endsWith('.css') ? 'text/css' : 'text/javascript');
     const carrierLogo = /^\/shipping-logo\/(maersk|msc)\.svg$/.exec(route);
     if (carrierLogo) return send(200, fs.readFileSync(path.join('Asset', carrierLogo[1] + '.svg')), 'image/svg+xml');
     const photo = /^\/photo\/([a-f0-9-]+\.(jpeg|png|webp))$/.exec(route);

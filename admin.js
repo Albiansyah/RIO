@@ -45,7 +45,7 @@ if (photoForm) {
   const crop = photoForm.querySelector('.photo-crop');
   const canvas = crop.querySelector('canvas');
   const output = crop.querySelector('output');
-  const submit = photoForm.querySelector('button[type="submit"]');
+  const uploadButton = photoForm.querySelector('[data-crop-upload]');
   const { ratio, zoom, cropX, cropY } = photoForm.elements;
   const ratios = { hero: 16 / 9, mobile: 9 / 16, product: 4 / 3, square: 1 };
   let source;
@@ -118,12 +118,16 @@ if (photoForm) {
   function showCrop() {
     try {
       updateCrop();
-      status.textContent = '';
-      crop.hidden = submit.hidden = submit.disabled = false;
     } catch {
       status.textContent = 'Foto berhasil dibuka, tetapi pratinjau crop gagal dibuat.';
-      submit.hidden = submit.disabled = true;
+      uploadButton.hidden = true;
+      uploadButton.disabled = true;
+      return;
     }
+    status.textContent = '';
+    crop.hidden = false;
+    uploadButton.hidden = false;
+    uploadButton.disabled = false;
   }
   crop.addEventListener('input', showCrop);
   picker.addEventListener('change', async () => {
@@ -131,9 +135,10 @@ if (photoForm) {
     const file = picker.files[0];
     source?.close?.();
     source = null;
-    crop.hidden = submit.hidden = true;
+    crop.hidden = true;
+    uploadButton.hidden = true;
+    uploadButton.disabled = true;
     status.textContent = '';
-    submit.disabled = true;
     if (!file) return;
     zoom.value = '1';
     cropX.value = cropY.value = '50';
@@ -149,8 +154,8 @@ if (photoForm) {
   });
   photoForm.addEventListener('submit', async event => {
     event.preventDefault();
-    if (!source || submit.disabled) return;
-    submit.disabled = picker.disabled = crop.disabled = true;
+    if (!source || uploadButton.disabled) return;
+    uploadButton.disabled = picker.disabled = crop.disabled = true;
     status.textContent = 'Menyiapkan foto…';
     try {
       const finalCanvas = document.createElement('canvas');
@@ -162,7 +167,7 @@ if (photoForm) {
       location.assign('/admin?tab=photos&status=Foto%20ditambahkan');
     } catch (error) {
       status.textContent = error.message;
-      submit.disabled = picker.disabled = crop.disabled = false;
+      uploadButton.disabled = picker.disabled = crop.disabled = false;
     }
   });
 }
