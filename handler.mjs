@@ -220,14 +220,15 @@ function admin(data, status, selected) {
     data.emails.map((email, i) => '<label>Email ' + (i + 1) + '<input type="email" name="email" required value="' + esc(email) + '"></label>').join('') +
     '</div><button name="action" value="emails" class="button primary">Simpan Email</button></form>';
 
-  const photos = () => '<form class="editor media-upload" id="upload"><label>Foto JPEG, PNG, atau WebP<input type="file" id="photo" required accept="image/jpeg,image/png,image/webp"></label>' +
-    '<fieldset class="photo-crop" hidden><legend>Atur potongan foto</legend><div class="crop-workspace"><figure class="crop-preview"><img alt="Pratinjau potongan foto"><figcaption>Pratinjau hasil potongan</figcaption></figure><div class="crop-controls">' +
+  const photos = () => '<form class="editor media-upload" id="upload"><label>Pilih foto JPEG, PNG, atau WebP<input type="file" id="photo" required accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>' +
+    '<p role="status" id="upload-status"></p>' +
+    '<fieldset class="photo-crop" hidden><legend>Atur potongan foto</legend><div class="crop-workspace"><figure class="crop-preview"><canvas role="img" aria-label="Pratinjau potongan foto"></canvas><figcaption>Pratinjau hasil potongan</figcaption></figure><div class="crop-controls">' +
     '<label>Penempatan<select name="ratio"><option value="original">Rasio asli</option><option value="hero">Hero lebar · 16:9</option><option value="mobile">Hero HP · 9:16</option><option value="product">Foto produk · 4:3</option><option value="square">Persegi · 1:1</option></select></label>' +
     '<label>Zoom<input name="zoom" type="range" min="1" max="3" value="1" step=".01"></label>' +
     '<label>Geser kiri–kanan<input name="cropX" type="range" min="0" max="100" value="50"></label>' +
     '<label>Geser atas–bawah<input name="cropY" type="range" min="0" max="100" value="50"></label>' +
     '<output class="crop-dimensions"></output></div></div></fieldset>' +
-    '<button class="button primary" type="submit">Unggah foto</button><p role="status" id="upload-status"></p></form><div class="photo-grid">' +
+    '<button class="button primary" type="submit" hidden disabled>Unggah hasil crop</button></form><div class="photo-grid">' +
     data.photos.map(photo => '<form method="post" class="photo-item">' + image(photo, photo) + '<input type="hidden" name="photo" value="' + esc(photo) + '"><button name="action" value="deletePhoto" class="button danger icon-only" aria-label="Hapus foto" formnovalidate>×</button></form>').join('') + '</div>';
 
   const videos = () => '<form class="editor media-upload" id="video-upload"><label>Nama video<input name="label" maxlength="100" required></label><label>Video MP4 atau WebM (maks. 25 MiB)<input name="video" type="file" required accept="video/mp4,video/webm"></label><button type="submit" class="button primary">Unggah video</button><progress max="100" value="0" aria-label="Progres unggah video" hidden></progress><p role="status"></p></form>' +

@@ -30,7 +30,7 @@ Arah visual mengikuti [unslop oleh Damir Sokolovsky](https://github.com/heydamir
 
 Buka tab Video dan unggah MP4 atau WebM maksimal 25 MiB. Bilah progres menampilkan transfer berkas, lalu pesan status menampilkan tahap penyimpanan. Pilih video dari editor Halaman atau Produk lalu klik Simpan & terbitkan. Untuk meninjau dulu, gunakan Simpan, buka Pratinjau EN/ID, lalu Publikasikan.
 
-Di tab Foto, pilih foto untuk melihat pratinjau potongan. Pilih rasio menurut penempatan, atur zoom dan posisi, lalu cek ukuran piksel sebelum mengunggah.
+Di tab Foto, pilih JPEG, PNG, atau WebP. Pratinjau crop muncul setelah file dibaca. Pilih rasio, atur zoom dan posisi, lalu cek ukuran piksel. File baru dikirim saat tombol Unggah hasil crop ditekan.
 
 Di editor Halaman atau Produk, gunakan Media tambahan untuk memasang beberapa foto atau video dari pustaka pada item yang sama. Lepas media dari editor sebelum menghapus file yang masih dipakai. Detail informasi produk wajib diisi dalam Bahasa Indonesia dan English.
 

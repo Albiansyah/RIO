@@ -43,8 +43,7 @@ if (photoForm) {
   const status = photoForm.querySelector('[role="status"]');
   const picker = photoForm.querySelector('#photo');
   const crop = photoForm.querySelector('.photo-crop');
-  const preview = crop.querySelector('.crop-preview img');
-  const canvas = document.createElement('canvas');
+  const canvas = crop.querySelector('canvas');
   const output = crop.querySelector('output');
   const submit = photoForm.querySelector('button[type="submit"]');
   const { ratio, zoom, cropX, cropY } = photoForm.elements;
@@ -53,15 +52,55 @@ if (photoForm) {
   let selection = 0;
   let rectangle;
 
+  async function loadPhoto(file) {
+    const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    const signature = String.fromCharCode(...bytes);
+    const type = bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255 ? 'image/jpeg' :
+      signature.startsWith('\x89PNG\r\n\x1a\n') ? 'image/png' :
+      signature.startsWith('RIFF') && signature.slice(8) === 'WEBP' ? 'image/webp' : '';
+    if (!type) throw new Error('Isi file bukan JPEG, PNG, atau WebP.');
+    const blob = file.type === type ? file : file.slice(0, file.size, type);
+    if ('createImageBitmap' in window) {
+      try { return await createImageBitmap(blob); } catch { /* Try the browser image loader. */ }
+    }
+    const loadImage = url => new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = reject;
+      image.src = url;
+    });
+    const url = URL.createObjectURL(blob);
+    try {
+      return await loadImage(url);
+    } catch {
+      try {
+        const data = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+        return await loadImage(data);
+      } catch {
+        throw new Error('Browser tidak dapat membaca isi foto ini. Coba buka file aslinya atau ekspor ulang.');
+      }
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
   function draw(target, width, height) {
     target.width = width;
     target.height = height;
-    target.getContext('2d').drawImage(source, ...rectangle, 0, 0, width, height);
+    const context = target.getContext('2d');
+    if (!context) throw new Error('Browser tidak dapat menampilkan pratinjau crop.');
+    context.drawImage(source, ...rectangle, 0, 0, width, height);
   }
 
   function updateCrop() {
     if (!source) return;
-    const { naturalWidth: w, naturalHeight: h } = source;
+    const w = source.naturalWidth ?? source.width;
+    const h = source.naturalHeight ?? source.height;
     const aspect = ratios[ratio.value] ?? w / h;
     const width = Math.min(w, h * aspect) / Number(zoom.value);
     const height = width / aspect;
@@ -72,37 +111,40 @@ if (photoForm) {
     const size = [width, height].map(value => Math.max(1, Math.round(value * scale)));
     const previewScale = Math.min(1, 480 / Math.max(...size));
     draw(canvas, ...size.map(value => Math.max(1, Math.round(value * previewScale))));
-    preview.src = canvas.toDataURL('image/png');
     output.value = size.join(' × ') + ' piksel';
     return size;
   }
 
-  crop.addEventListener('input', updateCrop);
+  function showCrop() {
+    try {
+      updateCrop();
+      status.textContent = '';
+      crop.hidden = submit.hidden = submit.disabled = false;
+    } catch {
+      status.textContent = 'Foto berhasil dibuka, tetapi pratinjau crop gagal dibuat.';
+      submit.hidden = submit.disabled = true;
+    }
+  }
+  crop.addEventListener('input', showCrop);
   picker.addEventListener('change', async () => {
     const current = ++selection;
     const file = picker.files[0];
+    source?.close?.();
     source = null;
-    preview.removeAttribute('src');
-    crop.hidden = true;
+    crop.hidden = submit.hidden = true;
     status.textContent = '';
     submit.disabled = true;
     if (!file) return;
     zoom.value = '1';
     cropX.value = cropY.value = '50';
-    const url = URL.createObjectURL(file);
+    status.textContent = 'Membuka foto…';
     try {
-      const image = new Image();
-      image.src = url;
-      await image.decode();
-      if (current !== selection) return;
+      const image = await loadPhoto(file);
+      if (current !== selection) { image.close?.(); return; }
       source = image;
-      crop.hidden = false;
-      updateCrop();
-      submit.disabled = false;
-    } catch {
-      if (current === selection) status.textContent = 'Foto tidak bisa dibuka. Pilih JPEG, PNG, atau WebP.';
-    } finally {
-      URL.revokeObjectURL(url);
+      showCrop();
+    } catch (error) {
+      if (current === selection) status.textContent = error.message || 'Foto gagal dibaca.';
     }
   });
   photoForm.addEventListener('submit', async event => {
