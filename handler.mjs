@@ -326,7 +326,10 @@ export async function handleRequest(req, res, { staticSite = false } = {}) {
   };
   try {
     if (route === '/') return redirect('/en');
-    if (route === '/admin.js') return send(200, adminScript, 'text/javascript; charset=utf-8');
+    if (route === '/admin.js') {
+      res.setHeader('Cache-Control', 'no-store');
+      return send(200, adminScript, 'text/javascript; charset=utf-8');
+    }
     if (['/style.css', '/public.js'].includes(route)) return send(200, fs.readFileSync(route.slice(1)), route.endsWith('.css') ? 'text/css' : 'text/javascript');
     const carrierLogo = /^\/shipping-logo\/(maersk|msc)\.svg$/.exec(route);
     if (carrierLogo) return send(200, fs.readFileSync(path.join('Asset', carrierLogo[1] + '.svg')), 'image/svg+xml');

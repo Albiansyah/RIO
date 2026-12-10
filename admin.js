@@ -38,15 +38,19 @@ async function uploadAsset(endpoint, file, status, progress) {
   return fetch(final, { method: 'POST', headers });
 }
 
-const photoForm = document.querySelector('#upload');
-if (photoForm) {
+function initializePhotoCrop(photoForm) {
+  if (!photoForm) return;
   const status = photoForm.querySelector('[role="status"]');
   const picker = photoForm.querySelector('#photo');
   const crop = photoForm.querySelector('.photo-crop');
-  const canvas = crop.querySelector('canvas');
-  const output = crop.querySelector('output');
-  const uploadButton = photoForm.querySelector('[data-crop-upload]');
+  const canvas = crop?.querySelector('canvas');
+  const output = crop?.querySelector('output');
+  const confirmation = photoForm.querySelector('[data-crop-upload]');
   const { ratio, zoom, cropX, cropY } = photoForm.elements;
+  if (![status, picker, crop, canvas, output, confirmation, ratio, zoom, cropX, cropY].every(Boolean)) {
+    if (status) status.textContent = 'Editor foto tidak lengkap. Muat ulang halaman.';
+    return;
+  }
   const ratios = { hero: 16 / 9, mobile: 9 / 16, product: 4 / 3, square: 1 };
   let source;
   let selection = 0;
@@ -120,14 +124,14 @@ if (photoForm) {
       updateCrop();
     } catch {
       status.textContent = 'Foto berhasil dibuka, tetapi pratinjau crop gagal dibuat.';
-      uploadButton.hidden = true;
-      uploadButton.disabled = true;
+      confirmation.hidden = true;
+      confirmation.disabled = true;
       return;
     }
     status.textContent = '';
     crop.hidden = false;
-    uploadButton.hidden = false;
-    uploadButton.disabled = false;
+    confirmation.hidden = false;
+    confirmation.disabled = false;
   }
   crop.addEventListener('input', showCrop);
   picker.addEventListener('change', async () => {
@@ -136,8 +140,8 @@ if (photoForm) {
     source?.close?.();
     source = null;
     crop.hidden = true;
-    uploadButton.hidden = true;
-    uploadButton.disabled = true;
+    confirmation.hidden = true;
+    confirmation.disabled = true;
     status.textContent = '';
     if (!file) return;
     zoom.value = '1';
@@ -154,8 +158,8 @@ if (photoForm) {
   });
   photoForm.addEventListener('submit', async event => {
     event.preventDefault();
-    if (!source || uploadButton.disabled) return;
-    uploadButton.disabled = picker.disabled = crop.disabled = true;
+    if (!source || confirmation.disabled) return;
+    confirmation.disabled = picker.disabled = crop.disabled = true;
     status.textContent = 'Menyiapkan foto…';
     try {
       const finalCanvas = document.createElement('canvas');
@@ -167,10 +171,12 @@ if (photoForm) {
       location.assign('/admin?tab=photos&status=Foto%20ditambahkan');
     } catch (error) {
       status.textContent = error.message;
-      uploadButton.disabled = picker.disabled = crop.disabled = false;
+      confirmation.disabled = picker.disabled = crop.disabled = false;
     }
   });
 }
+
+initializePhotoCrop(document.querySelector('#upload'));
 
 for (const editor of document.querySelectorAll('.extra-media-editor')) {
   const rows = editor.querySelector('[data-media-rows]');
